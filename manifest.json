@@ -57,14 +57,21 @@
       "short_name": "Browse",
       "description": "Browse verified rental listings",
       "url": "/",
-      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "icons/android-chrome-192x192.png", "sizes": "192x192" }]
     },
     {
       "name": "Post a Listing",
       "short_name": "Post Ad",
       "description": "Post your rental property for free",
       "url": "/?action=post",
-      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "icons/android-chrome-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Admin Dashboard",
+      "short_name": "Admin",
+      "description": "KejaMarket Super Admin Control Panel",
+      "url": "/admin-dashboard.html",
+      "icons": [{ "src": "icons/android-chrome-192x192.png", "sizes": "192x192" }]
     }
   ]
 }

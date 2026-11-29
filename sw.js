@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kejamarket-v166-button-responsiveness-and-escapehtml-fix';
+const CACHE_NAME = 'kejamarket-v167-pwa-admin-fixes';
 
 const STATIC_ASSETS = [
   '/',
@@ -75,6 +75,17 @@ const STATIC_ASSETS = [
   '/js/instagram-integration.js',
   '/js/admin.js',
   '/js/admin-os-extensions.js',
+  '/js/admin-core.js',
+  '/admin-dashboard.html',
+  '/js/admin-hunts.js',
+  '/js/admin-viewings.js',
+  '/js/admin-properties.js',
+  '/js/admin-verification.js',
+  '/js/admin-buildings.js',
+  '/js/admin-bnb.js',
+  '/js/admin-operations.js',
+  '/js/admin-users.js',
+  '/js/admin-locations.js',
 
   // Icons and Fallbacks
   '/icons/offline-placeholder.svg',
@@ -174,6 +185,31 @@ self.addEventListener('fetch', (event) => {
   // 3. Navigation requests (HTML pages)
   // Try network first, intercept Render cold-boot "SERVICE WAKING UP" terminal screens, falling back to cached app shell
   if (req.mode === 'navigate' || (req.headers.get('accept') && req.headers.get('accept').includes('text/html'))) {
+
+    // --- ADMIN DASHBOARD: Always serve admin shell, NEVER fall back to index.html ---
+    if (url.pathname.startsWith('/admin-dashboard')) {
+      event.respondWith(
+        fetch(req)
+          .then(async (networkRes) => {
+            if (networkRes && networkRes.ok) {
+              const clone = networkRes.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+              return networkRes;
+            }
+            // Non-ok response: try cached admin shell
+            const adminShell = await caches.match('/admin-dashboard.html', { ignoreSearch: true });
+            return adminShell || networkRes;
+          })
+          .catch(async () => {
+            // Offline: serve cached admin shell, never serve index.html to admin
+            const adminShell = await caches.match('/admin-dashboard.html', { ignoreSearch: true });
+            const offlinePage = await caches.match('/offline.html', { ignoreSearch: true });
+            return adminShell || offlinePage || new Response('Admin panel unavailable offline.', { status: 503, headers: { 'Content-Type': 'text/html' } });
+          })
+      );
+      return;
+    }
+
     event.respondWith(
       fetch(req)
         .then(async (networkRes) => {
