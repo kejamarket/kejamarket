@@ -16,20 +16,13 @@ const kejaAuth = (() => {
   const API_BASE = window.location.hostname === 'localhost' ? 'http://localhost:3001' : '';
   // Configurable delay for the PWA install prompt (ms)
   function trackBanner(eventName) {
-  if (typeof window.gtag === 'function') {
-    window.gtag('event', eventName, { method: 'post_auth' });
+    if (typeof window.gtag === 'function') {
+      window.gtag('event', eventName, { method: 'post_auth' });
+    }
+    if (typeof window.app?.trackEvent === 'function') {
+      window.app.trackEvent(eventName, { method: 'post_auth' });
+    }
   }
-  if (typeof window.app?.trackEvent === 'function') {
-    window.app.trackEvent(eventName, { method: 'post_auth' });
-  }
-}
-  if (typeof window.gtag === 'function') {
-    window.gtag('event', eventName, { method: 'post_auth' });
-  }
-  if (typeof window.app?.trackEvent === 'function') {
-    window.app.trackEvent(eventName, { method: 'post_auth' });
-  }
-}
   
   console.log('[AUTH] API_BASE set to:', API_BASE);
   
@@ -139,18 +132,14 @@ function trackBanner(eventName) {
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
         if (!isStandalone && !localStorage.getItem('km_install_dismissed') && typeof window.kejaTriggerPWAInstall === 'function') {
           setTimeout(() => {
-    
-
-          }, PWA_INSTALL_DELAY_MS);
-  
-          // Fire analytics event (if analytics function exists)
-          if (typeof window.gtag === 'function') {
-            window.gtag('event', 'pwa_install_prompt_shown', { method: 'post_auth' });
-          }
-          if (typeof window.app?.trackEvent === 'function') {
-            window.app.trackEvent('pwa_install_prompt_shown', { method: 'post_auth' });
-          }
-        }, 450);
+            // Fire analytics event (if analytics function exists)
+            if (typeof window.gtag === 'function') {
+              window.gtag('event', 'pwa_install_prompt_shown', { method: 'post_auth' });
+            }
+            if (typeof window.app?.trackEvent === 'function') {
+              window.app.trackEvent('pwa_install_prompt_shown', { method: 'post_auth' });
+            }
+          }, 450);
           // Android promotion – show download banner when on Android and PWA not installable
           if (/Android/.test(navigator.userAgent) && !isStandalone && !localStorage.getItem('km_install_dismissed')) {
             if (!document.getElementById('km-android-download-banner')) {
@@ -229,7 +218,6 @@ function trackBanner(eventName) {
         }
       } catch (e) {}
     }
-  }
 
   function clearSession() {
     const sessionKeys = [
@@ -908,10 +896,7 @@ function trackBanner(eventName) {
         // Admin redirect: go straight to admin dashboard
         if (data.user.role === 'admin' || data.user.isAdmin || data.user.id === 'usr-admin-01') {
           notify(`Welcome, ${data.user.name}! Redirecting to Admin Dashboard...`, 'success');
-          setTimeout(() => {
-    
-
-          }, PWA_INSTALL_DELAY_MS); window.location.href = '/admin-dashboard'; }, 600);
+          setTimeout(() => { window.location.href = '/admin-dashboard'; }, 600);
           return;
         }
 
@@ -996,9 +981,6 @@ function trackBanner(eventName) {
       }
     } catch (_) {}
     setTimeout(() => {
-    
-
-          }, PWA_INSTALL_DELAY_MS);
       window.location.replace('/');
     }, 150);
   }
@@ -1301,7 +1283,7 @@ function trackBanner(eventName) {
     setTimeout(() => {
     
 
-          }, PWA_INSTALL_DELAY_MS);
+
       // Admin → redirect to Admin Dashboard page
       if (user.role === 'admin' || user.isAdmin || user.id === 'usr-admin-01') {
         window.location.href = '/admin-dashboard';
@@ -1362,7 +1344,7 @@ function trackBanner(eventName) {
     setTimeout(() => {
     
 
-          }, PWA_INSTALL_DELAY_MS);
+
       if (window.mapController && typeof window.mapController.invalidateSize === 'function') {
         window.mapController.invalidateSize();
       }
@@ -1492,7 +1474,7 @@ function trackBanner(eventName) {
     setTimeout(() => {
     
 
-          }, PWA_INSTALL_DELAY_MS);
+
       document.addEventListener('click', closeDropdownOnClickOutside);
     }, 100);
   }

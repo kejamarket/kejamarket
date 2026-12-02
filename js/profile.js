@@ -46,11 +46,12 @@ const kejaProfile = (() => {
     ];
   }
 
-  // Accessibility: add aria-labels to theme & language toggles
-const themeToggle = document.getElementById('profile-theme-toggle');
-if (themeToggle) themeToggle.setAttribute('aria-label','Toggle dark/light theme');
-const langSelect = document.getElementById('profile-lang-select');
-if (langSelect) langSelect.setAttribute('aria-label','Select language');
+  function initThemeAndLang() {
+    // Accessibility: add aria-labels to theme & language toggles
+    const themeToggle = document.getElementById('profile-theme-toggle');
+    if (themeToggle) themeToggle.setAttribute('aria-label','Toggle dark/light theme');
+    const langSelect = document.getElementById('profile-lang-select');
+    if (langSelect) langSelect.setAttribute('aria-label','Select language');
     // Apply saved theme
     const savedTheme = localStorage.getItem('keja_theme');
     if (savedTheme === 'dark') {
@@ -64,22 +65,6 @@ if (langSelect) langSelect.setAttribute('aria-label','Select language');
   }
 
   function toggleTheme(explicitMode) {
-  // Use UI Settings utility
-  const isDark = explicitMode !== undefined 
-    ? explicitMode === 'dark' 
-    : !document.documentElement.classList.contains('dark-theme');
-
-  if (isDark) {
-    Theme.apply('dark');
-    if (window.app) window.app.showToast('Dark mode enabled 🌙', 'info');
-  } else {
-    Theme.apply('light');
-    if (window.app) window.app.showToast('Light mode enabled ☀️', 'info');
-  }
-
-  const themeCheckbox = document.getElementById('profile-theme-toggle');
-  if (themeCheckbox) themeCheckbox.checked = isDark;
-}
     const isDark = explicitMode !== undefined 
       ? explicitMode === 'dark' 
       : !document.documentElement.classList.contains('dark-theme');
@@ -135,12 +120,6 @@ if (!session) {
         (session.email && session.email.toLowerCase().includes('admin')) ||
         (session.name && session.name.toLowerCase().includes('admin'))
       )
-    );
-      session.id === 'usr-admin-01' || 
-      session.role === 'admin' ||
-      session.isAdmin === true ||
-      (session.email && session.email.toLowerCase().includes('admin')) ||
-      (session.name && session.name.toLowerCase().includes('admin'))
     );
 
     const isLandlord = session.role === 'landlord' || session.role === 'agency' || isAdmin;
