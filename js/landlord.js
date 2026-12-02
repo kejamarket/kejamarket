@@ -585,8 +585,35 @@ class LandlordManager {
         // Draw image resized
         ctx.drawImage(img, 0, 0, w, h);
 
-        // Watermark: bottom-right pill
-        const text = 'kejamarket.co.ke';
+        // Watermark: kejamarket.co.ke + lister first name
+        let listerRaw = this.landlordName || '';
+        if (!listerRaw && typeof document !== 'undefined') {
+          const nameInput = document.getElementById('post-landlord-name') || document.getElementById('landlord-name');
+          if (nameInput && nameInput.value) listerRaw = nameInput.value;
+        }
+        if (!listerRaw && window.kejaAuth && typeof window.kejaAuth.getSession === 'function') {
+          const sess = window.kejaAuth.getSession();
+          if (sess && sess.name) listerRaw = sess.name;
+        }
+        const firstName = String(listerRaw || '').trim().split(/\s+/)[0];
+        const text = firstName ? `kejamarket.co.ke • ${firstName}` : 'kejamarket.co.ke';
+
+        // Center diagonal semi-transparent stamp (protects against cropping)
+        ctx.save();
+        const centerFontSize = Math.max(20, Math.round(w * 0.042));
+        ctx.font = `bold ${centerFontSize}px 'Plus Jakarta Sans', -apple-system, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate(-22 * Math.PI / 180);
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+        ctx.lineWidth = Math.max(2, Math.round(centerFontSize * 0.08));
+        ctx.strokeText(text, 0, 0);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.fillText(text, 0, 0);
+        ctx.restore();
+
+        // Bottom-right branding pill
         const fontSize = Math.max(13, Math.round(w * 0.024));
         ctx.font = `bold ${fontSize}px 'Plus Jakarta Sans', -apple-system, sans-serif`;
         const textMetrics = ctx.measureText(text);

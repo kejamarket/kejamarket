@@ -92,7 +92,7 @@
         { name: "Nyayo Estate", val: "Nyayo Estate", subZones: ["Gate A","Gate B","Gate C","Gate D","Courts Area"] },
         { name: "Donholm", val: "Donholm", subZones: ["Phase 1","Phase 2","Phase 3","Greenspan","Greenfields","Old Donholm","Harambee","Savannah"] },
         { name: "Buruburu", val: "Buruburu", subZones: ["Buruburu Phase 1","Buruburu Phase 2","Buruburu Phase 3","Buruburu Phase 4","Buruburu Phase 5","Mesora","The Point"] },
-        { name: "Umoja", val: "Umoja", subZones: ["Umoja I","Umoja II","Umoja Innercore","Umoja Unity","Tena Estate Border","Manyanja Rd","Mutindwa"] },
+        { name: "Umoja", val: "Umoja", subZones: ["Umoja I","Umoja II","Umoja 3","Umoja Innercore","Umoja Unity","Tena Estate Border","Manyanja Rd","Mutindwa"] },
         { name: "Tena Estate", val: "Tena Estate", subZones: ["Tena 1","Tena 2","Manyanja Rd Area","Umoja Border"] },
         { name: "Pipeline", val: "Pipeline", subZones: ["Pipeline Stage","Pipeline Tumaini","Pipeline Plot 10","Pipeline Greenwood","Kware Area","Pipeline Phase 1","Pipeline Phase 2"] },
         { name: "Fedha", val: "Fedha", subZones: ["Fedha Phase 1","Fedha Phase 2","Old Fedha","Gate B","Innercore Border"] },
@@ -100,15 +100,16 @@
         { name: "Eastleigh", val: "Eastleigh", subZones: ["1st Avenue","2nd Avenue","3rd Avenue","12th Street","Section 1","Section 2","Section 3","California","Pumwani Border","General Waruinge"] },
         { name: "Pangani", val: "Pangani", subZones: ["Pangani Girls Area","Fairview","Chai Rd","Northview","Ring Rd Ngara"] },
         { name: "Ngara", val: "Ngara", subZones: ["Ngara West","Fig Tree Area","Chambers Rd","Museum Hill Border","Park Rd"] },
-        { name: "Kayole", val: "Kayole", subZones: ["Kayole 1","Kayole 2","Kayole Spine Rd","Kayole Junction","Masimba","Corner Mbaya","Saba Saba","Soweto (Kayole)"] },
-        { name: "Komarock", val: "Komarock", subZones: ["Komarock Phase 1","Phase 2","Phase 3A","Phase 3B","Phase 4","K-Mall Area"] },
+        { name: "Kayole", val: "Kayole", subZones: ["Kayole 1","Kayole 2","Kayole Spine Rd","Kayole Junction","Masimba","Corner Mbaya","Saba Saba","Soweto (Kayole)","Nasra Estate","Kayole Tushauriane","Matopeni / Spring Valley"] },
+        { name: "Komarock", val: "Komarock", subZones: ["Komarock Phase 1","Phase 2","Phase 3A","Phase 3B","Phase 4","Komarock Infill","K-Mall Area","Mowlem","Mowlem Heights","Mama Lucy / Bee Centre","Obama Estate"] },
+        { name: "Mowlem / Kangundo Rd", val: "Mowlem", subZones: ["Mowlem","Mowlem Heights","Mama Lucy / Bee Centre","Obama Estate","Komarock Infill","Saika","Chokaa","Mihango"] },
         { name: "Dandora", val: "Dandora", subZones: ["Dandora Phase 1","Dandora Phase 2","Dandora Phase 3","Dandora Phase 4","Dandora Phase 5"] },
         { name: "Kariobangi", val: "Kariobangi", subZones: ["Kariobangi North","Kariobangi South","Kariobangi Light Industries","Civil Servants Estate"] },
         { name: "Dagoretti / Kawangware", val: "Dagoretti", subZones: ["Kawangware 56","Kawangware 46","Congo Area","Gatina","Riruta Satellite","Ndwaru Rd","Naivasha Rd","Waithaka"] },
         { name: "Kabete / Uthiru", val: "Kabete", subZones: ["Lower Kabete","Upper Kabete","Mountain View","Uthiru Shopping Centre","Cooperation Area","Ndumbuini","87 Stage"] },
         { name: "Kibra / Woodley", val: "Kibra", subZones: ["Woodley Estate","Jamhuri Phase 1","Jamhuri Phase 2","Joseph Kangethe Rd","Olympic Area","Ayany"] },
         { name: "Ruai", val: "Ruai", subZones: ["Ruai Town","Ruai Quickmart Area","St. Joseph Area","Githunguri Rd","Sewage Rd","Ruai Phase 1"] },
-        { name: "Njiru / Kamulu", val: "Njiru", subZones: ["Njiru Town","Kamulu Shopping Centre","Joska Town","Stage 26","Mwiki-Njiru Link"] },
+        { name: "Njiru / Kamulu", val: "Njiru", subZones: ["Njiru Town","Njiru Mwiki Link","Chokaa","Mihango","Kamulu Shopping Centre","Joska Town","Stage 26","Mwiki-Njiru Link"] },
         { name: "Mathare", val: "Mathare", subZones: ["Mathare North","Mathare 4A","Mabatini","Area 1","Hospital Border"] },
         { name: "Mukuru", val: "Mukuru", subZones: ["Mukuru kwa Njenga","Mukuru kwa Ruben","Mukuru Viwandani","South B Link"] },
         { name: "CBD", val: "Nairobi CBD", subZones: ["Tom Mboya St","Moi Avenue","Kenyatta Ave","River Rd","Ronald Ngala St","Kimathi St","Biashara St","Haile Selassie Ave"] }
@@ -2052,13 +2053,21 @@ function showScreen(screen, params = {}, isBackNav = false) {
       <div class="km-detail-screen">
         <!-- Touch-Swipeable Image Carousel -->
         <div class="km-detail-carousel" id="km-detail-carousel-box">
-          <img id="km-detail-hero-img" src="${media[0].url}" alt="${prop.title}">
+          <img id="km-detail-hero-img" src="${media[0].url}" alt="${prop.title}" draggable="false">
           <span class="km-detail-img-badge" style="position:absolute; top:12px; left:12px; z-index:4; background:${badge.color}; color:#ffffff; font-weight:800; font-size:11px; padding:4px 10px; border-radius:6px; box-shadow:0 2px 6px rgba(0,0,0,0.3); display:inline-flex; align-items:center; gap:5px;">
             <i class="fas ${badge.icon}"></i> ${badge.label}
           </span>
           <div class="km-carousel-counter" id="km-carousel-counter">
             <i class="fas fa-camera"></i> <span id="km-photo-cur">1</span> / ${media.length}
           </div>
+          ${media.length > 1 ? `
+            <button type="button" id="km-mob-prev-btn" aria-label="Previous photo" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); z-index:5; width:36px; height:36px; border-radius:50%; border:1px solid rgba(255,255,255,0.35); background:rgba(15,23,42,0.65); backdrop-filter:blur(4px); color:#ffffff; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,0.28);">
+              <i class="fas fa-chevron-left"></i>
+            </button>
+            <button type="button" id="km-mob-next-btn" aria-label="Next photo" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); z-index:5; width:36px; height:36px; border-radius:50%; border:1px solid rgba(255,255,255,0.35); background:rgba(15,23,42,0.65); backdrop-filter:blur(4px); color:#ffffff; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,0.28);">
+              <i class="fas fa-chevron-right"></i>
+            </button>
+          ` : ''}
         </div>
 
         <!-- Thumbnails Strip -->
@@ -2083,6 +2092,24 @@ function showScreen(screen, params = {}, isBackNav = false) {
           <div class="km-detail-location">
             <i class="fas fa-map-marker-alt" style="color:#006818;"></i>
             ${prop.estateSuburb || prop.county || 'Nairobi'} • 100% Verified Location
+          </div>
+
+          <!-- KejaMarket 2-Level Verification & Property Passport -->
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px 14px;margin-bottom:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+              <div style="font-size:12.5px;font-weight:800;color:#0f172a;"><i class="fas fa-passport" style="color:#006818;"></i> Property Passport</div>
+              <span style="background:${(Date.now() - new Date(prop.availabilityCheckedAt || prop.verifiedAt || prop.updatedAt || prop.createdAt || Date.now()).getTime()) <= 7*86400000 ? '#dcfce7' : '#fef3c7'};color:${(Date.now() - new Date(prop.availabilityCheckedAt || prop.verifiedAt || prop.updatedAt || prop.createdAt || Date.now()).getTime()) <= 7*86400000 ? '#166534' : '#92400e'};font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;">
+                <i class="fas fa-clock"></i> ${(Date.now() - new Date(prop.availabilityCheckedAt || prop.verifiedAt || prop.updatedAt || prop.createdAt || Date.now()).getTime()) <= 7*86400000 ? 'Checked ' + new Date(prop.availabilityCheckedAt || prop.verifiedAt || prop.updatedAt || prop.createdAt || Date.now()).toLocaleDateString() : 'Reconfirm Due'}
+              </span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:11px;">
+              <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;"><strong style="color:#006818;">L1 Advertiser</strong><div style="color:#475569;">Identity Checked (Free)</div></div>
+              <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px;"><strong style="color:#006818;">L2 Property</strong><div style="color:#475569;">Location &amp; Photos Checked</div></div>
+            </div>
+            <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:#64748b;">
+              <span>7-day live vacancy confirmation</span>
+              <button type="button" onclick="window.KejaModules ? KejaModules.reportOccupied('${prop.id}') : (window.app && app.showToast && app.showToast('Reported occupied.', 'info'))" style="background:none;border:none;color:#dc2626;font-weight:700;cursor:pointer;padding:0;font-size:10.5px;"><i class="fas fa-flag"></i> Report Occupied</button>
+            </div>
           </div>
 
           <!-- Trust Guarantee & Zero Viewing Fee Banner (Reemio-Beating Guarantee) -->
@@ -2129,38 +2156,39 @@ function showScreen(screen, params = {}, isBackNav = false) {
             </div>
           </div>
 
-          <!-- Upfront Move-In Cost Breakdown (Reemio-Beating Transparency) -->
+          <!-- Upfront Move-In Cost Breakdown (KejaMarket True Cost) -->
           <div class="km-move-in-breakdown-card">
             <div class="km-breakdown-header">
-              <h4><i class="fas fa-calculator" style="color:#006818;"></i> Transparent Move-In Breakdown</h4>
-              <span class="km-breakdown-badge">Upfront Terms</span>
+              <h4><i class="fas fa-calculator" style="color:#006818;"></i> KejaMarket True Cost</h4>
+              <span class="km-breakdown-badge">No Hidden Fees</span>
             </div>
             <div class="km-breakdown-rows">
               <div class="km-breakdown-row">
-                <span>1st Month Rent</span>
+                <span>1st Month Rent <small style="color:#64748b;">(Recurring)</small></span>
                 <strong>KSh ${formatKsh(prop.rentKes || prop.price)}</strong>
               </div>
               <div class="km-breakdown-row">
-                <span>Refundable Security Deposit</span>
+                <span>Security Deposit <small style="color:#64748b;">(One-Time)</small></span>
                 <strong>KSh ${formatKsh(prop.depositKes || prop.rentKes || prop.price)}</strong>
               </div>
               <div class="km-breakdown-row">
-                <span>Water Deposit / Account</span>
-                <span class="km-row-highlight">Metered / Pre-paid (KSh 0)</span>
+                <span>Agency / Viewing Fee <small style="color:#64748b;">(One-Time)</small></span>
+                <span class="km-row-highlight">KSh 0</span>
               </div>
               <div class="km-breakdown-row">
-                <span>Electricity (KPLC Token)</span>
-                <span class="km-row-highlight">Direct Token Meter (KSh 0)</span>
+                <span>Water Deposit / Connection</span>
+                <span class="km-row-highlight">${prop.waterConnectionFee ? ('KSh ' + formatKsh(prop.waterConnectionFee) + ' (One-Time)') : 'Metered / KSh 0'}</span>
               </div>
               <div class="km-breakdown-row">
-                <span>Service Charge (Garbage & Security)</span>
-                <span class="km-row-highlight">Included</span>
+                <span>Service Charge <small style="color:#64748b;">(Recurring)</small></span>
+                <span class="km-row-highlight">${prop.serviceCharge ? ('KSh ' + formatKsh(prop.serviceCharge) + '/mo') : 'Included'}</span>
               </div>
               <div class="km-breakdown-divider"></div>
               <div class="km-breakdown-row km-breakdown-total">
-                <span>Estimated Total Move-In</span>
-                <span class="km-total-amount">KSh ${formatKsh(Number(prop.rentKes || prop.price) + Number(prop.depositKes || prop.rentKes || prop.price))}</span>
+                <span>Estimated Move-In Total</span>
+                <span class="km-total-amount">KSh ${formatKsh(Number(prop.rentKes || prop.price) + Number(prop.depositKes || prop.rentKes || prop.price) + Number(prop.waterConnectionFee || 0))}</span>
               </div>
+              <div style="font-size:10px;color:#64748b;margin-top:5px;"><i class="fas fa-info-circle"></i> Deposit refundable after exit inspection minus unpaid utilities.</div>
             </div>
           </div>
 
@@ -2208,39 +2236,57 @@ function showScreen(screen, params = {}, isBackNav = false) {
               </a>
             </div>
             <div id="km-mobile-detail-map" class="km-mobile-detail-map"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+              <button type="button" onclick="window.KejaNeighbourhood && KejaNeighbourhood.open('${(prop.estateSuburb || prop.county || 'Ruaka').replace(/'/g, '')}')" style="background:#f0fdf4;color:#065f46;border:1px solid #86efac;border-radius:8px;padding:8px 10px;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;"><i class="fas fa-city"></i> Area Guide</button>
+              <button type="button" onclick="window.KejaModules && KejaModules.openPriceIntelligence('${(prop.estateSuburb || prop.county || 'Nairobi').replace(/'/g, '')}')" style="background:#fefce8;color:#854d0e;border:1px solid #fde047;border-radius:8px;padding:8px 10px;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;"><i class="fas fa-chart-line"></i> Rent Watch</button>
+              <button type="button" onclick="window.KejaMoveIn && KejaMoveIn.open('${prop.id}')" style="background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;border-radius:8px;padding:8px 10px;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;"><i class="fas fa-truck-moving"></i> Move-In</button>
+              <button type="button" onclick="window.KejaModules && KejaModules.openTenantPassport()" style="background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;"><i class="fas fa-id-card"></i> Passport</button>
+            </div>
             <div class="km-map-footer-note" style="color:#006818; font-weight:700; font-size:11.5px; display:flex; align-items:center; gap:6px;">
               <i class="fas fa-check-circle" style="color:#006818;"></i> 100% Verified Location & Direct Directions
             </div>
           </div>
 
-          <!-- Landlord Profile & 4-Way Direct Communication Hub -->
-          <div class="km-landlord-card">
-            <div class="km-landlord-info">
-              <div class="km-landlord-avatar">${landlordInitials}</div>
-              <div style="flex:1;">
-                <div class="km-landlord-name">${landlordName}</div>
-                <div class="km-landlord-meta"><i class="fas fa-check-circle" style="color:#006818;"></i> Identity Verified • Direct Landlord • Replies fast</div>
+          <!-- Landlord Profile & WhatsApp Live Presence + Jiji Clarity Hub -->
+          <div class="km-landlord-card" style="display:block !important;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,0.04);margin-bottom:16px;">
+            <div style="display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid #f1f5f9;">
+              <div class="km-landlord-avatar" style="position:relative;width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#075e54,#128c7e);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;flex-shrink:0;">
+                ${landlordInitials}
+                <span style="position:absolute;bottom:1px;right:1px;width:12px;height:12px;border-radius:50%;background:#25d366;border:2px solid #fff;display:block;"></span>
+              </div>
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <div class="km-landlord-name" style="font-weight:800;font-size:15px;color:#0f172a;">${landlordName}</div>
+                  <span style="background:#dcfce7;color:#15803d;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;"><i class="fas fa-shield-check"></i> Verified ID</span>
+                </div>
+                <div style="font-size:12px;color:#16a34a;font-weight:700;margin-top:2px;">
+                  ${(prop.landlord && prop.landlord.lastSeen) ? ('last seen ' + prop.landlord.lastSeen) : 'online'} &bull; <span style="color:#64748b;font-weight:500;">Direct Landlord &bull; Replies fast</span>
+                </div>
               </div>
             </div>
 
-            <div class="km-comm-hub-grid">
-              <button type="button" class="km-comm-hub-btn km-comm-chat" onclick="MobileApp.showScreen('chat', '${prop.id}')">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+              <a href="tel:${phone}" style="background:#006818;color:#ffffff;border:none;border-radius:10px;padding:11px 10px;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;white-space:nowrap;">
+                <i class="fas fa-phone-alt"></i>
+                <span>Call Landlord</span>
+              </a>
+              <button type="button" onclick="MobileApp.showScreen('chat', '${prop.id}')" style="background:#e7fce3;color:#075e54;border:1.5px solid #86efac;border-radius:10px;padding:11px 10px;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;white-space:nowrap;">
                 <i class="fas fa-comment-dots"></i>
                 <span>In-App Chat</span>
               </button>
-              <a href="https://wa.me/${cleanWa}?text=${encodeURIComponent('Hi ' + landlordName + ', I saw your ' + prop.title + ' in ' + (prop.estateSuburb || 'Nairobi') + ' (KSh ' + formatKsh(prop.rentKes || prop.price) + ') on KejaMarket. Is it available for viewing?')}" target="_blank" rel="noopener noreferrer" class="km-comm-hub-btn km-comm-wa">
+              <a href="https://wa.me/${cleanWa}?text=${encodeURIComponent('Hi ' + landlordName + ', I saw your ' + prop.title + ' in ' + (prop.estateSuburb || 'Nairobi') + ' (KSh ' + formatKsh(prop.rentKes || prop.price) + ') on KejaMarket. Is it available for viewing?')}" target="_blank" rel="noopener noreferrer" style="background:#25d366;color:#ffffff;border:none;border-radius:10px;padding:10px 10px;font-weight:700;font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;white-space:nowrap;">
                 <i class="fab fa-whatsapp"></i>
                 <span>WhatsApp</span>
               </a>
-              <a href="tel:${phone}" class="km-comm-hub-btn km-comm-call">
-                <i class="fas fa-phone-alt"></i>
-                <span>Call Directly</span>
-              </a>
-              <button type="button" class="km-comm-hub-btn km-comm-view" onclick="MobileApp.showScreen('request-viewing', '${prop.id}')">
-                <i class="fas fa-calendar-check"></i>
-                <span>Book Viewing</span>
+              <button type="button" onclick="MobileApp.startInAppCall('${landlordName.replace(/'/g, "\\'")}', '${phone}', '${(prop.title || '').replace(/'/g, "\\'")}')" style="background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:10px 10px;font-weight:700;font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;white-space:nowrap;">
+                <i class="fas fa-headset" style="color:#00a884;"></i>
+                <span>In-App Call</span>
               </button>
             </div>
+            <button type="button" onclick="MobileApp.showScreen('request-viewing', '${prop.id}')" style="width:100%;margin-top:8px;background:#0f172a;color:#ffffff;border:none;border-radius:10px;padding:11px 14px;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;">
+              <i class="fas fa-calendar-check"></i>
+              <span>Book Free In-Person Viewing</span>
+            </button>
           </div>
 
           <!-- KejaMarket Verified Safety Tips Card -->
@@ -2373,41 +2419,61 @@ function showScreen(screen, params = {}, isBackNav = false) {
     }
   }
 
-  // Setup Touch Swipe on Detail Photo Carousel
+  // Setup Touch Swipe, Mouse Drag, Arrows & Keyboard on Detail Photo Carousel
   function setupDetailSwipe(media) {
     const el = document.getElementById('km-detail-carousel-box');
     if (!el || !media || media.length <= 1) return;
-    let startX = 0;
+    let startX = null;
+
+    const stepPhoto = (delta) => {
+      State.activePhotoIndex = (State.activePhotoIndex + delta + media.length) % media.length;
+      updateActivePhoto(media);
+    };
+
+    const prevBtn = document.getElementById('km-mob-prev-btn');
+    const nextBtn = document.getElementById('km-mob-next-btn');
+    if (prevBtn) prevBtn.addEventListener('click', e => { e.stopPropagation(); stepPhoto(-1); });
+    if (nextBtn) nextBtn.addEventListener('click', e => { e.stopPropagation(); stepPhoto(1); });
+
     el.addEventListener('touchstart', e => {
-      startX = e.touches[0].clientX;
+      if (e.touches && e.touches[0]) startX = e.touches[0].clientX;
     }, { passive: true });
 
     el.addEventListener('touchend', e => {
-      const endX = e.changedTouches[0].clientX;
-      const diff = endX - startX;
-      if (Math.abs(diff) > 40) {
-        if (!isUserLoggedIn()) {
-          if (window.app && typeof window.app.showToast === 'function') {
-            window.app.showToast('Please sign in or create an account to browse photos.', 'info');
-          }
-          if (window.kejaAuth && typeof window.kejaAuth.requireTenantAuth === 'function') {
-            window.kejaAuth.requireTenantAuth();
-          } else {
-            openSignIn();
-          }
-          return;
-        }
-        if (diff > 40) {
-          // Swipe Right -> Prev photo
-          State.activePhotoIndex = (State.activePhotoIndex - 1 + media.length) % media.length;
-          updateActivePhoto(media);
-        } else if (diff < -40) {
-          // Swipe Left -> Next photo
-          State.activePhotoIndex = (State.activePhotoIndex + 1) % media.length;
-          updateActivePhoto(media);
-        }
+      if (startX === null || !e.changedTouches || !e.changedTouches[0]) return;
+      const diff = e.changedTouches[0].clientX - startX;
+      startX = null;
+      if (Math.abs(diff) > 25) {
+        stepPhoto(diff > 0 ? -1 : 1);
       }
     }, { passive: true });
+
+    el.addEventListener('mousedown', e => { startX = e.clientX; });
+    el.addEventListener('mouseup', e => {
+      if (startX === null) return;
+      const diff = e.clientX - startX;
+      startX = null;
+      if (Math.abs(diff) > 30) {
+        stepPhoto(diff > 0 ? -1 : 1);
+      }
+    });
+
+    if (window._kmMobKeyHandler) {
+      document.removeEventListener('keydown', window._kmMobKeyHandler);
+    }
+    window._kmMobKeyHandler = function(e) {
+      if (State.currentScreen !== 'detail') return;
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepPhoto(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepPhoto(1);
+      }
+    };
+    document.addEventListener('keydown', window._kmMobKeyHandler);
   }
 
   function updateActivePhoto(media) {
@@ -2420,7 +2486,11 @@ function showScreen(screen, params = {}, isBackNav = false) {
       curEl.textContent = State.activePhotoIndex + 1;
     }
     document.querySelectorAll('.km-detail-thumb').forEach((t, i) => {
-      t.classList.toggle('active', i === State.activePhotoIndex);
+      const isAct = (i === State.activePhotoIndex);
+      t.classList.toggle('active', isAct);
+      if (isAct) {
+        try { t.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch (e) {}
+      }
     });
   }
 

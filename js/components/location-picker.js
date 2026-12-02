@@ -352,11 +352,74 @@
       if (!listEl) return;
 
       if (results.length === 0) {
+        const cleanQ = query.trim();
+        if (cleanQ.length >= 3) {
+          listEl.innerHTML = `
+            <div class="loc-picker-empty">
+              <i class="fas fa-spinner fa-spin" style="color:#16a34a;"></i>
+              <p>Searching Kenya Map for "<strong>${this.escapeHtml(cleanQ)}</strong>"...</p>
+            </div>
+          `;
+          clearTimeout(this._liveMapTimer);
+          this._liveMapTimer = setTimeout(async () => {
+            try {
+              const res = await fetch('/api/location-search?q=' + encodeURIComponent(cleanQ));
+              const data = await res.json();
+              if (data.success && data.results && data.results.length > 0) {
+                // Add discovered locations to local index & render immediately
+                for (const r of data.results) {
+                  if (!this.locationMap.has(r.id)) {
+                    const mapped = {
+                      id: r.id,
+                      name: r.name,
+                      type: (r.type || 'NEIGHBOURHOOD').toUpperCase(),
+                      pathString: r.breadcrumbText || r.name,
+                      parentId: r.parentId || null,
+                      latitude: r.latitude,
+                      longitude: r.longitude,
+                      aliases: r.aliases || []
+                    };
+                    this.locations.push(mapped);
+                    this.locationMap.set(mapped.id, mapped);
+                  }
+                }
+                if (sectionLabel) sectionLabel.textContent = `Live Map results for "${cleanQ}" (${data.results.length} found)`;
+                listEl.innerHTML = data.results.map(loc => {
+                  const typeBadge = this.formatTypeBadge(loc.type);
+                  return `
+                    <div class="loc-item-card" onclick="window.kejaLocationPicker.selectLocation('${loc.id}')">
+                      <div class="loc-card-icon-box"><i class="${this.getTypeIcon(loc.type)}"></i></div>
+                      <div class="loc-card-text">
+                        <div class="loc-card-name">${this.highlightMatch(loc.name, cleanQ)}</div>
+                        <div class="loc-card-path">${this.highlightMatch(loc.breadcrumbText || loc.name, cleanQ)}</div>
+                      </div>
+                      <div class="loc-card-right">
+                        ${typeBadge ? `<span class="loc-card-badge">${typeBadge}</span>` : ''}
+                        <button type="button" class="loc-select-pill">Select</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('');
+                return;
+              }
+            } catch (_) {}
+            listEl.innerHTML = `
+              <div class="loc-picker-empty">
+                <i class="fas fa-map-pin" style="color:#16a34a;"></i>
+                <p>Location "<strong>${this.escapeHtml(cleanQ)}</strong>" is not listed yet</p>
+                <small style="color: #64748b; display:block; margin-bottom:12px;">Our Location Detector has logged this search automatically. Click below to add it now:</small>
+                <button type="button" onclick="window.kejaLocationPicker.autoDetectAndSelect('${this.escapeHtml(cleanQ).replace(/'/g, "\\'")}')" style="background:#16a34a; color:#fff; border:none; padding:9px 16px; border-radius:8px; font-weight:700; cursor:pointer; font-size:13px;">
+                  <i class="fas fa-plus-circle"></i> Geocode &amp; Use "${this.escapeHtml(cleanQ)}"
+                </button>
+              </div>
+            `;
+          }, 300);
+          return;
+        }
         listEl.innerHTML = `
           <div class="loc-picker-empty">
             <i class="fas fa-search-location"></i>
-            <p>No locations matching "<strong>${this.escapeHtml(query)}</strong>"</p>
-            <small style="color: #64748b;">Try searching an estate (e.g. Nyayo, Buruburu, Sheshe Gardens, Eastleigh)</small>
+            <p>Type at least 3 letters to search all of Kenya</p>
           </div>
         `;
         return;
@@ -504,6 +567,31 @@
       if (!q) return clean;
       const re = new RegExp(`(${q})`, 'gi');
       return clean.replace(re, '<mark class="loc-highlight">$1</mark>');
+    }
+
+    async autoDetectAndSelect(query) {
+      if (!query || !query.trim()) return;
+      try {
+        const res = await fetch('/api/locations/auto-detect-add', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: query.trim(), county: 'Nairobi', type: 'neighbourhood' })
+        });
+        const data = await res.json();
+        if (data.success && data.location) {
+          this.locations.push(data.location);
+          this.rebuildIndexes();
+          this.selectLocation(data.location.id);
+          return;
+        }
+      } catch (e) {
+        console.warn('[LocationPicker] Auto-detect add error:', e);
+      }
+      // Fallback: select directly by name
+      if (typeof this.onSelectCallback === 'function') {
+        this.onSelectCallback({ name: query.trim(), pathString: query.trim(), type: 'NEIGHBOURHOOD' });
+      }
+      this.close();
     }
 
     escapeHtml(str) {

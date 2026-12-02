@@ -1,0 +1,214 @@
+{
+  "updatedAt": "2026-12-02T14:05:59.552Z",
+  "allTimePageviews": 677,
+  "dailyStats": {
+    "2026-11-27": {
+      "pageviews": 273,
+      "uniqueVisitorsCount": 1,
+      "uniqueIps": [
+        "1924a61def29891b"
+      ],
+      "devices": {
+        "mobile": 0,
+        "desktop": 273,
+        "tablet": 0
+      },
+      "pages": {
+        "/admin-dashboard": 9,
+        "/admin-dashboard.html": 9,
+        "/index.html": 16,
+        "/manifest.json": 18,
+        "/offline.html": 16,
+        "API: admin/approve": 1,
+        "API: admin/all-properties": 12,
+        "API: admin/marketplace/bulk-delete": 1,
+        "API: admin/overview": 15,
+        "API: admin/pending": 4,
+        "API: admin/reports": 4,
+        "API: admin/traffic": 1,
+        "API: auth/login": 3,
+        "API: auth/me": 22,
+        "API: favourites": 13,
+        "API: house-hunt": 1,
+        "API: house-hunt/hh-1795764499965-656": 1,
+        "API: house-hunt/hh-1795764499965-656/pay": 1,
+        "API: locations": 15,
+        "API: locations/hierarchy": 9,
+        "API: marketplace": 4,
+        "API: properties": 21,
+        "API: properties/area-stats": 14,
+        "API: services": 4,
+        "API: trending-searches": 4,
+        "Desktop Home": 38,
+        "API: ai-house-match": 1,
+        "API: admin/users": 8,
+        "API: messages": 7
+      },
+      "referrers": {
+        "Direct / Bookmark": 273
+      }
+    },
+    "2026-11-29": {
+      "pageviews": 61,
+      "uniqueVisitorsCount": 1,
+      "uniqueIps": [
+        "1924a61def29891b"
+      ],
+      "devices": {
+        "mobile": 0,
+        "desktop": 61,
+        "tablet": 0
+      },
+      "pages": {
+        "Desktop Home": 10,
+        "API: trending-searches": 2,
+        "API: locations/hierarchy": 1,
+        "API: locations": 2,
+        "API: properties/area-stats": 2,
+        "/index.html": 8,
+        "/offline.html": 8,
+        "/manifest.json": 8,
+        "API: properties": 4,
+        "/admin-dashboard.html": 10,
+        "API: auth/login": 3,
+        "/admin": 2,
+        "API: ai-chat-assistant": 1
+      },
+      "referrers": {
+        "Direct / Bookmark": 61
+      }
+    },
+    "2026-12-01": {
+      "pageviews": 228,
+      "uniqueVisitorsCount": 1,
+      "uniqueIps": [
+        "1924a61def29891b"
+      ],
+      "devices": {
+        "mobile": 0,
+        "desktop": 228,
+        "tablet": 0
+      },
+      "pages": {
+        "Desktop Home": 40,
+        "API: trending-searches": 13,
+        "API: locations": 11,
+        "API: properties/area-stats": 10,
+        "API: locations/hierarchy": 9,
+        "API: properties": 16,
+        "/index.html": 26,
+        "/offline.html": 26,
+        "/manifest.json": 30,
+        "/admin-dashboard.html": 27,
+        "/admin": 4,
+        "API: ai-chat-assistant": 3,
+        "API: marketplace": 6,
+        "API: services": 6,
+        "API: auth/login": 1
+      },
+      "referrers": {
+        "Direct / Bookmark": 228
+      }
+    },
+    "2026-12-02": {
+      "pageviews": 115,
+      "uniqueVisitorsCount": 1,
+      "uniqueIps": [
+        "1924a61def29891b"
+      ],
+      "devices": {
+        "mobile": 0,
+        "desktop": 115,
+        "tablet": 0
+      },
+      "pages": {
+        "Desktop Home": 22,
+        "API: ai-chat-assistant": 7,
+        "API: neighbourhoods/ruaka": 2,
+        "API: trending-searches": 7,
+        "API: locations": 4,
+        "API: properties/area-stats": 4,
+        "API: locations/hierarchy": 3,
+        "/index.html": 12,
+        "/offline.html": 12,
+        "/manifest.json": 12,
+        "API: properties": 5,
+        "/admin-dashboard.html": 12,
+        "API: locations/search": 9,
+        "API: price-intelligence/Nairobi": 1,
+        "API: developments": 1,
+        "API: properties/test-prop-1/report-occupied": 1,
+        "API: land-check/request": 1
+      },
+      "referrers": {
+        "Direct / Bookmark": 115
+      }
+    }
+  },
+  "recentSearches": [
+    {
+      "query": "ziwani",
+      "count": 1,
+      "firstSearched": "2026-12-02T13:15:39.251Z",
+      "lastSearched": "2026-12-02T13:15:39.251Z",
+      "resultCount": 2,
+      "autoAdded": false
+    },
+    {
+      "query": "waithaka",
+      "count": 1,
+      "firstSearched": "2026-12-02T13:15:39.245Z",
+      "lastSearched": "2026-12-02T13:15:39.245Z",
+      "resultCount": 1,
+      "autoAdded": false
+    },
+    {
+      "query": "greenspan",
+      "count": 1,
+      "firstSearched": "2026-12-02T13:15:39.236Z",
+      "lastSearched": "2026-12-02T13:15:39.236Z",
+      "resultCount": 5,
+      "autoAdded": false
+    },
+    {
+      "query": "kitisuru",
+      "count": 1,
+      "firstSearched": "2026-12-02T13:15:39.153Z",
+      "lastSearched": "2026-12-02T13:15:39.153Z",
+      "resultCount": 2,
+      "autoAdded": false
+    },
+    {
+      "query": "villa franca",
+      "count": 1,
+      "firstSearched": "2026-12-02T13:11:53.385Z",
+      "lastSearched": "2026-12-02T13:11:53.385Z",
+      "resultCount": 0,
+      "autoAdded": false
+    },
+    {
+      "query": "tuala",
+      "count": 1,
+      "firstSearched": "2026-12-02T13:11:53.373Z",
+      "lastSearched": "2026-12-02T13:11:53.373Z",
+      "resultCount": 1,
+      "autoAdded": false
+    },
+    {
+      "query": "hamza",
+      "count": 1,
+      "firstSearched": "2026-12-02T13:11:53.366Z",
+      "lastSearched": "2026-12-02T13:11:53.366Z",
+      "resultCount": 1,
+      "autoAdded": false
+    },
+    {
+      "query": "mowlem",
+      "count": 2,
+      "firstSearched": "2026-12-02T13:05:47.199Z",
+      "lastSearched": "2026-12-02T13:11:53.276Z",
+      "resultCount": 2,
+      "autoAdded": false
+    }
+  ]
+}

@@ -9,8 +9,31 @@
 
   const WATERMARK_TEXT = 'kejamarket.co.ke';
 
+  function getListerFirstName(options = {}) {
+    let raw = options.firstName || options.listerName || '';
+    if (!raw && typeof document !== 'undefined') {
+      const el = document.getElementById('post-landlord-name') ||
+                 document.getElementById('landlord-name') ||
+                 document.getElementById('post-owner-name');
+      if (el && el.value) raw = el.value;
+    }
+    if (!raw && typeof window !== 'undefined' && window.kejaAuth && typeof window.kejaAuth.getSession === 'function') {
+      const s = window.kejaAuth.getSession();
+      if (s && s.name) raw = s.name;
+    }
+    const clean = String(raw || '').trim();
+    if (!clean) return '';
+    return clean.split(/\s+/)[0];
+  }
+
   const KejaWatermark = {
     text: WATERMARK_TEXT,
+
+    getWatermarkText: function (options = {}) {
+      if (options.text) return options.text;
+      const firstName = getListerFirstName(options);
+      return firstName ? `${WATERMARK_TEXT} • ${firstName}` : WATERMARK_TEXT;
+    },
 
     /**
      * Applies watermark to an image (DataURL, File, Blob, or HTMLImageElement)
@@ -22,7 +45,7 @@
      */
     applyWatermarkToImage: function (source, options = {}) {
       return new Promise((resolve, reject) => {
-        const text = options.text || WATERMARK_TEXT;
+        const text = this.getWatermarkText(options);
 
         const processImage = (img) => {
           try {

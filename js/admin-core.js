@@ -698,6 +698,10 @@ const AdminCore = (() => {
                 <span><i class="fas fa-star" style="color:#8b5cf6; margin-right:8px;"></i> Manage Boosts & Featured Ads</span>
                 <i class="fas fa-arrow-right" style="color:#94a3b8;"></i>
               </button>
+              <button onclick="window.KejaTraffic && window.KejaTraffic.openTrafficModal()" style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; border-radius:10px; font-weight:700; cursor:pointer;">
+                <span><i class="fas fa-chart-line" style="color:#16a34a; margin-right:8px;"></i> Live Website Traffic &amp; Missing Location Detector</span>
+                <i class="fas fa-external-link-alt" style="color:#16a34a;"></i>
+              </button>
             </div>
           </div>
 
@@ -2233,9 +2237,33 @@ const AdminCore = (() => {
           <input type="checkbox" id="set-maint" style="width:20px; height:20px; cursor:pointer;">
         </div>
 
+        <h3 style="margin:22px 0 8px; color:#0f172a; font-size:1.05rem; font-weight:800;"><i class="fas fa-tags" style="color:#059669; margin-right:6px;"></i> Platform &amp; Boost Pricing (KSh)</h3>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; padding:12px 0; border-bottom:1px solid #f1f5f9;">
+          <div>
+            <label style="font-size:0.8rem; font-weight:700; color:#334155;">3-Day House Hunt Fee</label>
+            <input type="number" id="set-price-hunt" value="2000" min="0" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; margin-top:4px; font-weight:700;">
+          </div>
+          <div>
+            <label style="font-size:0.8rem; font-weight:700; color:#334155;">Top Ad (3 Days)</label>
+            <input type="number" id="set-price-top3" value="500" min="0" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; margin-top:4px; font-weight:700;">
+          </div>
+          <div>
+            <label style="font-size:0.8rem; font-weight:700; color:#334155;">Top Ad (7 Days)</label>
+            <input type="number" id="set-price-top7" value="1000" min="0" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; margin-top:4px; font-weight:700;">
+          </div>
+          <div>
+            <label style="font-size:0.8rem; font-weight:700; color:#334155;">Top Ad (30 Days)</label>
+            <input type="number" id="set-price-top30" value="3000" min="0" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; margin-top:4px; font-weight:700;">
+          </div>
+          <div>
+            <label style="font-size:0.8rem; font-weight:700; color:#334155;">Verified Landlord Badge</label>
+            <input type="number" id="set-price-verified" value="1500" min="0" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:8px; margin-top:4px; font-weight:700;">
+          </div>
+        </div>
+
         <div style="margin-top:24px;">
           <button onclick="AdminCore.saveSystemSettings()" class="btn-primary" style="padding:12px 24px; font-weight:800; width:100%;">
-            <i class="fas fa-save"></i> Save Platform Settings
+            <i class="fas fa-save"></i> Save Platform Settings &amp; Prices
           </button>
         </div>
       </div>
@@ -2252,6 +2280,12 @@ const AdminCore = (() => {
       if (document.getElementById('set-photos')) document.getElementById('set-photos').value = gen.maxPhotosPerListing || 15;
       if (document.getElementById('set-reg')) document.getElementById('set-reg').checked = gen.allowUserRegistration !== false;
       if (document.getElementById('set-maint')) document.getElementById('set-maint').checked = gen.maintenanceMode === true;
+      const pricing = (data.settings && data.settings.pricing) || JSON.parse(localStorage.getItem('keja_platform_pricing') || '{}');
+      if (document.getElementById('set-price-hunt')) document.getElementById('set-price-hunt').value = pricing.huntFeeKes ?? 2000;
+      if (document.getElementById('set-price-top3')) document.getElementById('set-price-top3').value = pricing.topAd3Kes ?? 500;
+      if (document.getElementById('set-price-top7')) document.getElementById('set-price-top7').value = pricing.topAd7Kes ?? 1000;
+      if (document.getElementById('set-price-top30')) document.getElementById('set-price-top30').value = pricing.topAd30Kes ?? 3000;
+      if (document.getElementById('set-price-verified')) document.getElementById('set-price-verified').value = pricing.verifiedBadgeKes ?? 1500;
     } catch(e) {
       console.warn('Settings load:', e.message);
     }
@@ -2266,6 +2300,15 @@ const AdminCore = (() => {
       maintenanceMode: document.getElementById('set-maint')?.checked
     };
 
+    const pricingVal = {
+      huntFeeKes: parseInt(document.getElementById('set-price-hunt')?.value) || 2000,
+      topAd3Kes: parseInt(document.getElementById('set-price-top3')?.value) || 500,
+      topAd7Kes: parseInt(document.getElementById('set-price-top7')?.value) || 1000,
+      topAd30Kes: parseInt(document.getElementById('set-price-top30')?.value) || 3000,
+      verifiedBadgeKes: parseInt(document.getElementById('set-price-verified')?.value) || 1500
+    };
+    localStorage.setItem('keja_platform_pricing', JSON.stringify(pricingVal));
+
     try {
       const res = await fetch(`${API_BASE}/api/admin/system-settings`, {
         method: 'POST',
@@ -2274,6 +2317,14 @@ const AdminCore = (() => {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ key: 'general', value: val })
+      });
+      await fetch(`${API_BASE}/api/admin/system-settings`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('keja_token')}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ key: 'pricing', value: pricingVal })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'Failed to save');

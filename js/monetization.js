@@ -30,23 +30,34 @@ class MonetizationEngine {
   getItemDescription(itemType) {
     const descs = {
       whatsapp_alerts: 'Instant WhatsApp notifications as soon as matching rentals are listed.',
-      listing_boost: 'Boost this rental listing to top search placement for 7 days.',
-      top_ad_3: 'Top Ad placement for 3 days across all relevant searches.',
-      top_ad_7: 'Top Ad placement for 7 days across all relevant searches.',
-      top_ad_30: 'Top Ad placement for 30 days across all relevant searches.',
-      verified_badge: 'Verified Landlord green trust badge on profile & listings.'
+      listing_boost: 'Boost this rental listing visibility.',
+      top_ad_3: 'Featured placement for 3 days (KSh 99). Improves visibility only.',
+      top_ad_7: 'Featured placement for 7 days (KSh 199). Improves visibility only.',
+      top_ad_14: 'Featured placement for 14 days (KSh 349). Improves visibility only.',
+      top_ad_30: 'Featured placement for 30 days (KSh 599). Improves visibility only.',
+      landlord_plus: 'KejaMarket Plus: Up to 15 active listings, lead management & analytics (KSh 499/mo).',
+      landlord_pro: 'KejaMarket Pro: Up to 50 active listings, multiple managers & CRM (KSh 999/mo).',
+      agency_growth: 'Agency Growth: Up to 100 listings, team accounts & agency branding (KSh 1,999/mo).',
+      agency_business: 'Agency Business: Up to 300 listings, full team management & reports (KSh 3,999/mo).',
+      social_ad: 'Social media advertising campaign for your property (from KSh 500).',
+      '3_day_hunt': '3-Day House Hunt viewing unlock (KSh 2,000).'
     };
     return descs[itemType] || 'Direct Lipa Na M-Pesa transaction.';
   }
 
   // Open Checkout for a Specific Item
   openMpesaCheckout(itemType, itemName, amountKes, targetPropertyId = null, prefillPhone = null, autoTrigger = false) {
-    // Only 3-Day House Hunt is monetized on KejaMarket. Everything else is 100% Free!
-    if (itemType !== 'house_hunt' && itemType !== '3_day_hunt' && itemType !== 'concierge_hunt') {
+    // Tenants never pay for browsing, contacts, or ordinary viewings; verification badges are earned, never sold.
+    const allowedPaidTypes = [
+      'house_hunt', '3_day_hunt', 'concierge_hunt',
+      'landlord_plus', 'landlord_pro', 'agency_growth', 'agency_business',
+      'top_ad_3', 'top_ad_7', 'top_ad_14', 'top_ad_30', 'listing_boost', 'social_ad'
+    ];
+    if (!allowedPaidTypes.includes(itemType)) {
       if (window.app && typeof window.app.showToast === 'function') {
-        window.app.showToast('Listing, discovering, and viewings on KejaMarket are 100% Free! Zero broker fees.', 'success');
+        window.app.showToast('Browsing, contacts, basic verification, and ordinary viewings on KejaMarket are 100% Free!', 'success');
       } else {
-        alert('Listing and viewings on KejaMarket are 100% Free! No payment required.');
+        alert('Browsing, contacts, basic verification, and ordinary viewings on KejaMarket are 100% Free!');
       }
       return;
     }
@@ -521,6 +532,15 @@ class MonetizationEngine {
     if (stepStk) stepStk.style.display = 'none';
     if (stepSuccess) stepSuccess.style.display = 'block';
     if (receiptEl) receiptEl.textContent = receiptCode;
+    // Dispatch custom event for 3-Day House Hunt payment gate
+    if (order.itemType === '3_day_hunt' || order.itemType === 'house_hunt' || order.itemType === 'concierge_hunt') {
+      window.dispatchEvent(new CustomEvent('huntPaymentSuccess', {
+        detail: {
+          receipt: receiptCode,
+          targetPropertyId: order.targetPropertyId || null
+        }
+      }));
+    }
     if (msgEl) {
       msgEl.textContent = `Payment of KSh ${order.amountKes.toLocaleString()} confirmed! Your order for "${order.itemName}" is now active.`;
     }

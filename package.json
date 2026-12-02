@@ -20,7 +20,16 @@
     "test": "node validate.js",
     "validate": "node validate.js"
   },
-  "keywords": ["real-estate", "kenya", "nairobi", "rental", "property", "marketplace", "apartments", "houses"],
+  "keywords": [
+    "real-estate",
+    "kenya",
+    "nairobi",
+    "rental",
+    "property",
+    "marketplace",
+    "apartments",
+    "houses"
+  ],
   "author": "KejaMarket Team",
   "license": "ISC",
   "type": "commonjs",
@@ -38,6 +47,7 @@
     "multer": "2.3.0",
     "node-fetch": "^2.7.0",
     "nodemailer": "10.0.9",
-    "pg": "^8.23.0"
+    "pg": "^8.23.0",
+    "web-push": "^4.0.0"
   }
 }

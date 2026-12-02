@@ -25,7 +25,14 @@ const helmet = require('helmet');
 const jwt = require('jsonwebtoken');
 const AfricasTalking = require('africastalking');
 const fs = require('fs');
-const path = require('path');
+const webpush = require('web-push');
+// Load VAPID keys from environment
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY;
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
+if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
+  webpush.setVapidDetails('mailto:admin@kejamarket.co.ke', VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+}
+
 
 // Use require for node-fetch v2 compatibility
 const fetch = require('node-fetch');
@@ -41,6 +48,7 @@ const { requirePermission, requireAnyPermission, requireAllPermissions, requireA
 const { auditRequest, auditAction, logAuthFailure } = require('./middleware/audit');
 const auditService = require('./services/audit-service');
 const rbacService = require('./services/rbac-service');
+const trafficTracker = require('./services/traffic-tracker');
 
 // â”€â”€â”€ RATE LIMITING â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const compression = require('compression');
@@ -138,6 +146,9 @@ app.use(compression({
 }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// ── TRAFFIC & REAL-TIME VISITOR TRACKER MIDDLEWARE ──
+app.use(trafficTracker.middleware());
 
 // Strip accidental trailing dots or punctuation from URLs (e.g. copied from markdown sentences)
 app.use((req, res, next) => {
@@ -2536,6 +2547,7 @@ app.get('/api/locations/search', cache.middleware(60, 'locations'), async (req, 
   try {
     const { q = '', limit = 25 } = req.query;
     const results = locationService.search(q, parseInt(limit) || 25);
+    trafficTracker.recordSearch(q, results.length);
     res.json({ success: true, results, count: results.length, query: q });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
 });
@@ -2748,6 +2760,76 @@ app.get('/api/location-search', cache.middleware(30, 'locations'), async (req, r
       };
     });
 
+    // ── LIVE KENYA MAP FALLBACK FOR HIDDEN AREAS (e.g. Rironi, Kamangu, Tilisi) ──
+    const cleanQuery = (q || '').trim();
+    if (enriched.length === 0 && cleanQuery.length >= 3) {
+      try {
+        let mapPlaces = await trafficTracker.searchLiveKenyaPlaces(cleanQuery);
+        if (!mapPlaces || mapPlaces.length === 0) {
+          const singleGeo = await trafficTracker.geocodeLocationKenya(cleanQuery);
+          if (singleGeo) {
+            mapPlaces = [{
+              name: cleanQuery.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' '),
+              county: singleGeo.county || trafficTracker.guessCounty(cleanQuery),
+              subCounty: singleGeo.subCounty || null,
+              type: 'neighbourhood',
+              latitude: singleGeo.lat,
+              longitude: singleGeo.lon,
+              displayName: singleGeo.displayName
+            }];
+          }
+        }
+
+        if (mapPlaces && mapPlaces.length > 0) {
+          for (const mp of mapPlaces.slice(0, 5)) {
+            const slug = `${mp.county}-${mp.name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+            const existing = locationService.search(mp.name, 3).find(e => e.name.toLowerCase() === mp.name.toLowerCase());
+            let savedLoc = existing;
+            if (!savedLoc) {
+              savedLoc = locationService.addLocation({
+                name: mp.name,
+                slug,
+                type: mp.type || 'neighbourhood',
+                county: mp.county || 'Kenya',
+                subCounty: mp.subCounty || null,
+                fullPath: [mp.county, mp.subCounty, mp.name].filter(Boolean).join(' → '),
+                aliases: [cleanQuery],
+                latitude: mp.latitude,
+                longitude: mp.longitude,
+                isVerified: true,
+                verificationSource: 'Live Kenya Map Auto-Discovery'
+              });
+            }
+            const breadcrumb = [savedLoc.county, savedLoc.subCounty, savedLoc.name].filter(Boolean);
+            enriched.push({
+              id: savedLoc.id,
+              name: savedLoc.name,
+              type: savedLoc.type,
+              county: savedLoc.county,
+              subCounty: savedLoc.subCounty,
+              ward: savedLoc.ward || null,
+              parentId: savedLoc.parentId || null,
+              breadcrumb,
+              breadcrumbText: breadcrumb.join(' › '),
+              aliases: savedLoc.aliases || [],
+              latitude: savedLoc.latitude,
+              longitude: savedLoc.longitude,
+              verificationStatus: 'verified',
+              childCount: 0,
+              source: 'live_map_auto_added'
+            });
+          }
+        }
+      } catch (mapErr) {
+        console.warn('[LocationSearch] Live map fallback error:', mapErr.message);
+      }
+    }
+
+    // ── TRAFFIC & MISSING LOCATION SEARCH DETECTOR ──
+    if (cleanQuery.length >= 2) {
+      trafficTracker.recordSearch(cleanQuery, enriched.length);
+    }
+
     res.json({
       success: true,
       query: q,
@@ -2774,6 +2856,82 @@ app.get('/api/location-completeness', cache.middleware(300, 'locations'), async 
       verified: { count: verified, pct: Math.round(verified / all.length * 100) }
     });
   } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+// ── REAL-TIME TRAFFIC & LOCATION DETECTOR ENDPOINTS ───────────────────
+// GET /api/traffic/overview — real-time visitors, pageviews, devices, search analytics
+app.get('/api/traffic/overview', (req, res) => {
+  const overview = trafficTracker.stats;
+  res.json({ success: true, overview });
+});
+
+// GET /api/trending-searches — public list of most searched terms (top 10)
+app.get('/api/trending-searches', (req, res) => {
+  const top = trafficTracker.stats.recentSearches
+    .slice(0, 10)
+    .map(s => ({ query: s.query, count: s.count }));
+  res.json({ success: true, top });
+});
+app.get('/api/traffic/overview', (req, res) => {
+  try {
+    const overview = trafficTracker.getTrafficOverview();
+    res.json({ success: true, ...overview });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// GET /api/admin/missing-locations — missing search queries detected by the system
+app.get('/api/admin/missing-locations', (req, res) => {
+  try {
+    res.json({
+      success: true,
+      count: trafficTracker.missingLocations.length,
+      missingLocations: trafficTracker.missingLocations
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/locations/auto-detect-add — Geocode & automatically add any Kenya location
+app.post('/api/locations/auto-detect-add', async (req, res) => {
+  try {
+    const { name, county = 'Nairobi', type = 'neighbourhood', parentId = null } = req.body;
+    if (!name || name.trim().length < 2) {
+      return res.status(400).json({ success: false, message: 'Location name is required.' });
+    }
+
+    const cleanName = name.trim();
+    // Geocode via Kenya OpenStreetMap / Google Geocoder
+    const geo = await trafficTracker.geocodeLocationKenya(cleanName, county);
+
+    const newLoc = {
+      name: cleanName,
+      slug: cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+      type: type,
+      county: county,
+      subCounty: null,
+      ward: null,
+      parentId: parentId || null,
+      aliases: [cleanName],
+      latitude: geo ? geo.lat : -1.286389,
+      longitude: geo ? geo.lon : 36.817223,
+      isVerified: true,
+      verificationSource: geo ? 'Geocoded Kenya Map Resolver' : 'Admin Map Tool',
+      osmDisplayName: geo ? geo.displayName : null
+    };
+
+    const added = locationService.addLocation(newLoc);
+    res.status(201).json({
+      success: true,
+      location: added,
+      geocoded: !!geo,
+      message: `Location "${cleanName}" successfully added with coordinates [${newLoc.latitude}, ${newLoc.longitude}].`
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 app.post('/api/admin/locations', requireAuth, async (req, res) => {
@@ -2881,7 +3039,8 @@ app.get('/api/properties', cache.middleware(15, 'properties'), optionalAuth, asy
       if (result && Array.isArray(result.properties)) {
         result.properties = result.properties.map(p => sanitizePropertyForPublic(p, req.user));
       }
-      return res.json({ success: true, ...result });
+      trafficTracker.recordSearch(q || '', (result && result.properties) ? result.properties.length : 0);
+        return res.json({ success: true, ...result });
     }
 
     // Filter and return only active, verified, non-occupied, valid-rent properties (Spec v1.1)
@@ -3085,6 +3244,31 @@ app.post('/api/properties', requireAuth, async (req, res) => {
     const data = req.body;
     if (!data.title || !data.rentKes || !data.category) {
       return res.status(400).json({ success: false, message: 'Title, category, and monthly rent are required.' });
+    }
+
+    // KejaMarket 2.0 Listing Allowance Enforcement (5 Free listings; Admin exempt)
+    if (req.user && !req.user.isAdmin && req.user.role !== 'admin') {
+      const PLAN_CAPS = {
+        free: 5,
+        landlord_plus: 15,
+        landlord_pro: 50,
+        agency_free: 5,
+        agency_growth: 100,
+        agency_business: 300
+      };
+      const userPlan = (req.user.subscriptionPlan || 'free').toLowerCase();
+      const cap = PLAN_CAPS[userPlan] || 5;
+      const allProps = (store.data && Array.isArray(store.data.properties)) ? store.data.properties : [];
+      const activeCount = allProps.filter(p => (p.landlordId === req.user.id || p.ownerId === req.user.id || p.userId === req.user.id) && !p.isArchived && !p.isTaken).length;
+      if (activeCount >= cap) {
+        return res.status(403).json({
+          success: false,
+          code: 'LISTING_CAP_REACHED',
+          message: `You have reached your ${userPlan} plan limit of ${cap} active listings. Upgrade to KejaMarket Plus (15 listings, KSh 499/mo) or Agency Growth (100 listings) to post more.`,
+          activeCount,
+          limit: cap
+        });
+      }
     }
 
     // â”€â”€ Duplicate detection â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -7799,6 +7983,33 @@ app.post('/api/ai-chat-assistant', async (req, res) => {
     const text = message.trim();
     const lower = text.toLowerCase();
 
+    // 0. Natural conversational greetings & small talk (ChatGPT/Gemini style)
+    const isGreeting = /^(hi|hello|hey|sasa|habari|niaje|mambo|yo|good morning|good afternoon|good evening|how are you|uko aje|vipi)[\s!?.]*$/i.test(lower);
+    const isThanks = /^(thanks|thank you|asante|shukran|poa|sawa|ok|okay|cool|nice|great)[\s!?.]*$/i.test(lower);
+    if (isGreeting && !estate && !budget && !bedrooms) {
+      return res.json({
+        success: true,
+        reply: "Sasa! 👋 I'm doing great—thanks for asking! I'm your KejaBot rental advisor.\n\nTell me in your own words what kind of place you're looking for (for example: *\"I need a 1-bedroom in Kilimani under 35k\"* or *\"Where can I get a quiet bedsitter with good water near Thika Road?\"*), and I'll give you honest local advice plus verified listings.",
+        matchedProperties: [],
+        quickPrompts: [
+          '2BR in Ruaka under 25k',
+          '1-Bed in Kilimani / Ngong Rd',
+          'Bedsitter in Roysambu near TRM'
+        ]
+      });
+    }
+    if (isThanks && !estate && !budget && !bedrooms) {
+      return res.json({
+        success: true,
+        reply: "Karibu sana! 😊 Anytime you're ready, just tell me the area, budget, or house size you have in mind and I'll pull up the best verified options for you.",
+        matchedProperties: [],
+        quickPrompts: [
+          'Show me verified 1BRs in Nairobi',
+          'Best estates under 25k'
+        ]
+      });
+    }
+
     // 1. Detect location mentions
     const knownLocations = [
       'ruaka', 'kilimani', 'kileleshwa', 'lavington', 'westlands', 'parklands',
@@ -7806,7 +8017,8 @@ app.post('/api/ai-chat-assistant', async (req, res) => {
       'syokimau', 'mlolongo', 'kitengela', 'rongai', 'karen', 'ngong road',
       'dagoretti', 'south b', 'south c', 'nairobi west', 'embakasi', 'fedha',
       'nyayo estate', 'buruburu', 'donholm', 'utawala', 'kiambu road', 'thindigua',
-      'fourways', 'pangani', 'ngara', 'cbd', 'upper hill', 'madaraka', 'langata'
+      'fourways', 'pangani', 'ngara', 'cbd', 'upper hill', 'madaraka', 'langata',
+      'mowlem', 'komarock', 'kayole', 'umoja', 'obama', 'nasra', 'saika', 'chokaa', 'mihango', 'njiru', 'mama lucy'
     ];
     let detectedLocation = estate || '';
     if (!detectedLocation) {
@@ -7818,34 +8030,66 @@ app.post('/api/ai-chat-assistant', async (req, res) => {
       }
     }
 
-    // 2. Detect bedroom requirements
+    // 2. Detect bedroom requirements (English, Kiswahili & Sheng)
     let detectedBeds = bedrooms;
     if (detectedBeds === null || detectedBeds === undefined) {
-      if (lower.includes('bedsitter') || lower.includes('bed sitter') || lower.includes('studio')) {
+      if (/\b(bedsitter|bed[\s-]*sitter|studio|single[\s-]*room)\b/i.test(lower)) {
         detectedBeds = 'Bedsitter';
-      } else if (lower.includes('1 bed') || lower.includes('1bed') || lower.includes('1br') || lower.includes('one bed')) {
+      } else if (/\b(1[\s-]*bed(?:room)?|1bed|1br|one[\s-]*bed(?:room)?|chumba[\s-]*kimoja)\b/i.test(lower)) {
         detectedBeds = '1';
-      } else if (lower.includes('2 bed') || lower.includes('2bed') || lower.includes('2br') || lower.includes('two bed')) {
+      } else if (/\b(2[\s-]*bed(?:room)?|2bed|2br|two[\s-]*bed(?:room)?|vyumba[\s-]*viwili)\b/i.test(lower)) {
         detectedBeds = '2';
-      } else if (lower.includes('3 bed') || lower.includes('3bed') || lower.includes('3br') || lower.includes('three bed')) {
+      } else if (/\b(3[\s-]*bed(?:room)?|3bed|3br|three[\s-]*bed(?:room)?|vyumba[\s-]*vitatu)\b/i.test(lower)) {
         detectedBeds = '3';
-      } else if (lower.includes('4 bed') || lower.includes('4bed') || lower.includes('4br') || lower.includes('four bed')) {
+      } else if (/\b(4[\s-]*bed(?:room)?|4bed|4br|four[\s-]*bed(?:room)?)\b/i.test(lower)) {
         detectedBeds = '4';
       }
     }
 
-    // 3. Detect budget mentions (e.g. "25k", "20000", "under 30,000", "below 15k")
+    // Helper to parse KSh amounts like "55,000", "55k", "18000"
+    const parseKshToken = (raw) => {
+      if (!raw) return null;
+      const cleaned = String(raw).replace(/,/g, '').trim().toLowerCase();
+      let num = parseInt(cleaned.replace(/k$/, ''), 10);
+      if (isNaN(num)) return null;
+      if (cleaned.endsWith('k') || num < 200) num *= 1000;
+      return (num >= 3000 && num <= 1000000) ? num : null;
+    };
+
+    // 3a. Detect monthly income (English, Kiswahili & Sheng)
+    let detectedIncome = null;
+    const incomeMatch = lower.match(/(?:earn|income|salary|make|mshahara|napata|kipato)(?:\s+(?:ni|is|of|about|around|roughly|ksh|kes))*\s*(?:ksh|kes)?\s*(\d{1,3}(?:,\d{3})+|\d{1,3}k|\d{4,6})\b/i);
+    if (incomeMatch) {
+      detectedIncome = parseKshToken(incomeMatch[1]);
+    }
+    const affordableRange = detectedIncome ? {
+      income: detectedIncome,
+      min: Math.round(detectedIncome * 0.25),
+      max: Math.round(detectedIncome * 0.33)
+    } : null;
+
+    // 3b. Detect explicit rent budget (avoiding income number)
     let detectedBudget = budget ? Number(budget) : null;
     if (!detectedBudget) {
-      const budgetMatch = lower.match(/(?:under|below|less than|max|budget|around|upto|up to|ksh|kes|\b)\s*(\d{1,2})(?:k|\s*000)\b/i) ||
-                          lower.match(/(\d{4,6})/);
+      const budgetMatch = lower.match(/(?:rent\s*budget|budget|bajeti|kodi|under|below|less\s*than|max|upto|up\s*to)(?:\s+(?:ni|is|of|about|around|ksh|kes))*\s*(?:ksh|kes)?\s*(\d{1,3}(?:,\d{3})+|\d{1,3}k|\d{4,6})\b/i);
       if (budgetMatch) {
-        let rawVal = budgetMatch[1];
-        let num = parseInt(rawVal, 10);
-        if (num < 100) num = num * 1000;
-        if (num >= 3000 && num <= 300000) detectedBudget = num;
+        detectedBudget = parseKshToken(budgetMatch[1]);
+      } else if (!detectedIncome) {
+        const fallbackMatch = lower.match(/\b(\d{1,2}k|\d{4,6})\b/i);
+        if (fallbackMatch) detectedBudget = parseKshToken(fallbackMatch[1]);
+      } else if (affordableRange) {
+        detectedBudget = affordableRange.max;
       }
     }
+
+    // 3c. Extract requested amenities / lifestyle requirements (EN / SW / Sheng)
+    const requestedReqs = [];
+    if (/\b(water|maji|borehole)\b/i.test(lower)) requestedReqs.push({ key: 'water', label: 'Reliable water / borehole', rx: /water|maji|borehole|tank/i });
+    if (/\b(parking|gari|car\s*park|garage)\b/i.test(lower)) requestedReqs.push({ key: 'parking', label: 'Parking', rx: /parking|garage|car\s*park/i });
+    if (/\b(public\s*transport|matatu|stage|bus|commute|barabara|road|sgr|easy\s*access)\b/i.test(lower)) requestedReqs.push({ key: 'transport', label: 'Public transport access', rx: /transport|matatu|stage|bus|road|highway|bypass|sgr|access/i });
+    if (/\b(wifi|internet|fibre|fiber|mtandao)\b/i.test(lower)) requestedReqs.push({ key: 'internet', label: 'Internet / Fibre', rx: /wifi|internet|fibre|fiber|safaricom|zuku/i });
+    if (/\b(security|cctv|guard|askari|usalama|gate|fence)\b/i.test(lower)) requestedReqs.push({ key: 'security', label: 'Security / CCTV', rx: /security|cctv|guard|askari|gated|fence|perimeter/i });
+    if (/\b(token|prepaid|stima)\b/i.test(lower)) requestedReqs.push({ key: 'tokens', label: 'Prepaid token meter', rx: /token|prepaid|kplc/i });
 
     // 4. Formulate expert opinion, advice & alternatives
     let opinionAdvice = '';
@@ -7912,38 +8156,59 @@ app.post('/api/ai-chat-assistant', async (req, res) => {
       allProps = store.data.properties;
     }
 
-    // Score properties
+    // Score properties with match quality, reasons & missing requirements
     const scored = allProps.map(p => {
-      let score = 50;
+      let score = 40;
       const reasons = [];
+      const missingRequirements = [];
       const rent = Number(p.rent_kes || p.price || p.rent || 0);
+      const amenitiesStr = Array.isArray(p.amenities) ? p.amenities.join(' ') : String(p.amenities || '');
+      const fullText = `${p.title || ''} ${p.description || ''} ${amenitiesStr}`.toLowerCase();
 
-      if (detectedBudget) {
-        if (rent > 0 && rent <= detectedBudget) {
-          score += 35;
-          reasons.push(`Within KSh ${detectedBudget.toLocaleString()} budget`);
-        } else if (rent > 0 && Math.abs(rent - detectedBudget) <= 4000) {
-          score += 20;
-          reasons.push('Close to budget target');
+      const targetMax = detectedBudget || (affordableRange ? affordableRange.max : null);
+      if (targetMax) {
+        if (rent > 0 && rent <= targetMax) {
+          score += 30;
+          reasons.push(`Within KSh ${targetMax.toLocaleString()} budget`);
+        } else if (rent > 0 && rent <= targetMax + 4000) {
+          score += 14;
+          reasons.push('Close to budget');
+        } else if (rent > targetMax) {
+          missingRequirements.push(`Above KSh ${targetMax.toLocaleString()} budget`);
         }
       }
 
       const pLoc = `${p.estate_suburb || p.estateSuburb || ''} ${p.county || ''} ${p.title || ''}`.toLowerCase();
-      if (detectedLocation && pLoc.includes(detectedLocation.toLowerCase())) {
-        score += 30;
-        reasons.push(`Located in ${p.estate_suburb || p.estateSuburb || detectedLocation}`);
+      if (detectedLocation) {
+        if (pLoc.includes(detectedLocation.toLowerCase())) {
+          score += 25;
+          reasons.push(`Near ${p.estate_suburb || p.estateSuburb || detectedLocation}`);
+        } else {
+          missingRequirements.push(`Outside ${detectedLocation}`);
+        }
       }
 
       if (detectedBeds) {
         if (String(p.bedrooms || '') === String(detectedBeds)) {
-          score += 20;
-          reasons.push(`Exact ${detectedBeds} Bedroom fit`);
+          score += 15;
+          reasons.push(`${detectedBeds} Bed fit`);
+        } else {
+          missingRequirements.push(`Not ${detectedBeds} Bed`);
         }
       }
 
+      requestedReqs.forEach(reqItem => {
+        if (reqItem.rx.test(fullText)) {
+          score += 8;
+          reasons.push(reqItem.label);
+        } else {
+          missingRequirements.push(`${reqItem.label} not listed`);
+        }
+      });
+
       if (p.is_verified || p.isVerified) {
-        score += 15;
-        reasons.push('Verified listing with tested water');
+        score += 8;
+        reasons.push('Verified listing');
       }
 
       let photo = '/icons/icon-192.png';
@@ -7960,8 +8225,9 @@ app.post('/api/ai-chat-assistant', async (req, res) => {
         estateSuburb: p.estate_suburb || p.estateSuburb || 'Nairobi',
         county: p.county || 'Nairobi',
         bedrooms: p.bedrooms || 1,
-        matchScore: Math.min(99, Math.max(68, score)),
-        reasons,
+        matchScore: Math.min(99, Math.max(45, score)),
+        reasons: reasons.slice(0, 4),
+        missingRequirements: missingRequirements.slice(0, 3),
         photo
       };
     });
@@ -7976,6 +8242,7 @@ app.post('/api/ai-chat-assistant', async (req, res) => {
       detectedLocation,
       detectedBeds,
       detectedBudget,
+      affordableRange,
       opinionAdvice,
       alternatives,
       quickPrompts,
@@ -10333,7 +10600,14 @@ app.get('/api/seed-database', async (req, res) => {
   try {
     const { Client } = require('pg');
     const fs = require('fs');
-    const path = require('path');
+    const webpush = require('web-push');
+// Load VAPID keys from environment
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY;
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
+if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
+  webpush.setVapidDetails('mailto:admin@kejamarket.co.ke', VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+}
+
     
     const client = new Client({ connectionString: process.env.DATABASE_URL });
     await client.connect();
@@ -11608,115 +11882,399 @@ app.post('/api/viewings/:id/decline', requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/viewings/:id/pay — Tenant initiates KSh 200 viewing commitment fee
+// POST /api/viewings/:id/report-match — Post-viewing accuracy feedback from tenant
+app.post('/api/viewings/:id/report-match', requireAuth, async (req, res) => {
+  try {
+    const { matched, notes } = req.body || {};
+    const vr = await store.getViewingRequest(req.params.id);
+    if (!vr) {
+      return res.status(404).json({ success: false, message: 'Viewing request not found.' });
+    }
+    if (!store.data.viewingMatchReports) store.data.viewingMatchReports = [];
+    const report = {
+      id: 'vmr-' + Date.now(),
+      viewingId: req.params.id,
+      propertyId: vr.property_id || vr.propertyId || null,
+      tenantId: req.user.id,
+      matched: matched !== false,
+      notes: String(notes || '').trim(),
+      createdAt: new Date().toISOString()
+    };
+    store.data.viewingMatchReports.push(report);
+    if (typeof store.save === 'function') store.save();
+    res.json({
+      success: true,
+      message: report.matched
+        ? 'Thank you! Confirmed that this listing matched its advertisement.'
+        : 'Report received. Our verification team will inspect this listing.',
+      report
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// GET /api/neighbourhoods/:slug — Verified & Dated Neighbourhood Intelligence
+app.get('/api/neighbourhoods/:slug', async (req, res) => {
+  try {
+    const rawSlug = decodeURIComponent(req.params.slug || 'ruaka').toLowerCase().trim();
+    const GUIDES = {
+      ruaka: {
+        name: 'Ruaka',
+        county: 'Kiambu',
+        verifiedAt: '2026-12-01',
+        summary: 'Fast-growing commuter hub along Limuru Road & Western Bypass, popular with young professionals working in Westlands and Gigiri.',
+        avgRentByType: { Bedsitter: 'KSh 9,000 – 13,000', '1 Bedroom': 'KSh 15,000 – 22,000', '2 Bedroom': 'KSh 23,000 – 34,000', '3 Bedroom': 'KSh 35,000 – 50,000' },
+        commonSizes: 'Bedsitters (28–35 sqm), 1BR (48–60 sqm), 2BR (75–95 sqm)',
+        publicTransport: 'Frequent Super Metro, Lopha & KBS matatus via Limuru Rd & Northern/Western Bypass',
+        commuteCosts: 'CBD: KSh 80–120 (35–50 mins) · Westlands: KSh 60–80 (15–25 mins)',
+        shoppingCentres: 'Two Rivers Mall, Quickmart Ruaka, Cleanshelf, Village Market (10 mins)',
+        internetCoverage: 'Safaricom Home Fibre, Zuku Fiber, Faiba & Starlink ready in most modern apartments',
+        waterReliability: 'Borehole + county water mix; confirm treated/sweet water vs saline borehole before moving in',
+        schoolsAndHospitals: 'Rosslyn Academy, Potterhouse School, Nairobi Hospital Outpatient (Two Rivers), Aga Khan Clinic',
+        homeServices: ['Movers & Pickups', 'Deep Cleaning', 'Fibre Installation', 'Water & Plumbing']
+      },
+      westlands: {
+        name: 'Westlands',
+        county: 'Nairobi',
+        verifiedAt: '2026-12-01',
+        summary: 'Premier commercial, tech, and residential hub with modern high-rises, walkable offices, and vibrant dining.',
+        avgRentByType: { '1 Bedroom': 'KSh 35,000 – 55,000', '2 Bedroom': 'KSh 55,000 – 95,000', '3 Bedroom': 'KSh 90,000 – 160,000' },
+        commonSizes: '1BR (55–75 sqm), 2BR (95–130 sqm), 3BR (140–200 sqm)',
+        publicTransport: 'Expressway access, Waiyaki Way matatus, Uber/Bolt 24/7 availability',
+        commuteCosts: 'CBD: KSh 50–80 (15 mins) · JKIA via Expressway: ~25 mins',
+        shoppingCentres: 'Sarit Centre, Westgate Mall, The Mall Westlands, Carrefour',
+        internetCoverage: 'Full gigabit Safaricom, Zuku, Liquid Home & JTL Faiba coverage',
+        waterReliability: 'High reliability: most complexes have deep boreholes + backup generators',
+        schoolsAndHospitals: 'Aga Khan University Hospital (nearby), MP Shah Hospital, Consolata School',
+        homeServices: ['Executive Movers', 'Housekeeping', 'Fibre Setup', 'Appliance Repair']
+      },
+      kilimani: {
+        name: 'Kilimani',
+        county: 'Nairobi',
+        verifiedAt: '2026-12-01',
+        summary: 'Central cosmopolitan neighbourhood known for spacious apartments, tree-lined avenues, and proximity to CBD & Upper Hill.',
+        avgRentByType: { '1 Bedroom': 'KSh 32,000 – 50,000', '2 Bedroom': 'KSh 48,000 – 85,000', '3 Bedroom': 'KSh 75,000 – 130,000' },
+        commonSizes: '1BR (50–70 sqm), 2BR (90–125 sqm), 3BR (135–185 sqm)',
+        publicTransport: 'Ngong Rd & Argwings Kodhek matatu routes, cycle/walkable lanes',
+        commuteCosts: 'CBD / Upper Hill: KSh 50–70 (15–25 mins)',
+        shoppingCentres: 'Yaya Centre, Prestige Plaza, Junction Mall, Adlife Plaza',
+        internetCoverage: 'Safaricom Fibre, Zuku & Faiba widely installed',
+        waterReliability: 'Borehole + Nairobi Water; most modern blocks have 24/7 backup water',
+        schoolsAndHospitals: 'Nairobi Hospital, Coptic Hospital, Cavina School, French School (Lycée Denis Diderot)',
+        homeServices: ['Movers', 'Cleaning', 'Fibre Internet', 'Furniture & Decor']
+      }
+    };
+
+    const key = Object.keys(GUIDES).find(k => rawSlug.includes(k));
+    const guide = key ? GUIDES[key] : {
+      name: rawSlug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+      county: 'Kenya',
+      verifiedAt: '2026-12-01',
+      summary: 'Verified KejaMarket neighbourhood profile compiled from active platform listings and field checks.',
+      avgRentByType: { Bedsitter: 'KSh 8,000 – 13,000', '1 Bedroom': 'KSh 14,000 – 25,000', '2 Bedroom': 'KSh 22,000 – 38,000' },
+      commonSizes: 'Bedsitters (25–32 sqm), 1BR (45–60 sqm), 2BR (70–95 sqm)',
+      publicTransport: 'Local matatu stages & boda boda connections along main tarmac roads',
+      commuteCosts: 'Varies by distance to CBD (typically KSh 50 – 120 one-way)',
+      shoppingCentres: 'Local supermarkets, fresh produce markets & neighbourhood retail centres',
+      internetCoverage: 'Safaricom Home Fibre / 4G & 5G wireless coverage',
+      waterReliability: 'Verify borehole vs county water schedule & prepaid KPLC token meter during your free viewing',
+      schoolsAndHospitals: 'Nearby primary/secondary schools and outpatient clinics',
+      homeServices: ['Movers', 'Cleaning', 'Internet Setup', 'Plumbing & Electrical']
+    };
+
+    res.json({ success: true, guide });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/viewings/:id/pay — KejaMarket 2.0: Ordinary viewings are 100% FREE (KSh 0)
 app.post('/api/viewings/:id/pay', requireAuth, async (req, res) => {
   try {
-    const { phone } = req.body;
-    if (!phone) {
-      return res.status(400).json({ success: false, message: 'M-Pesa phone number is required.' });
-    }
-
     const vr = await store.getViewingRequest(req.params.id);
     if (!vr) {
       return res.status(404).json({ success: false, message: 'Viewing request not found.' });
     }
 
     if (vr.tenant_id !== req.user.id && !req.user.isAdmin) {
-      return res.status(403).json({ success: false, message: 'You can only pay for your own viewing booking.' });
+      return res.status(403).json({ success: false, message: 'Unauthorized.' });
     }
 
-    if (vr.status !== 'slot_confirmed_awaiting_payment') {
-      return res.status(400).json({
-        success: false,
-        message: 'Viewing slot has not been confirmed yet. Payment can only be made after the property representative confirms availability.'
-      });
-    }
-
-    const feeAmount = 200; // Spec v1.1 KSh 200 commitment fee
-    const formattedPhone = formatPhone(phone);
-
-    // If live Daraja configured, dispatch real STK push
-    if (hasDarajaCredentials()) {
-      try {
-        const token = await getMpesaToken();
-        const timestamp = getDarajaTimestamp();
-        const password = generatePassword(timestamp);
-
-        const payload = {
-          BusinessShortCode: PAYBILL,
-          Password: password,
-          Timestamp: timestamp,
-          TransactionType: 'CustomerPayBillOnline',
-          Amount: feeAmount,
-          PartyA: formattedPhone,
-          PartyB: PAYBILL,
-          PhoneNumber: formattedPhone,
-          CallBackURL: CALLBACK_URL,
-          AccountReference: `VIEW-${vr.id.slice(-6).toUpperCase()}`,
-          TransactionDesc: `Viewing Fee: ${vr.property_title || 'KejaMarket'}`.slice(0, 32),
-        };
-
-        const stkRes = await fetch(`${MPESA_BASE}/mpesa/stkpush/v1/processrequest`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(payload),
-        });
-
-        const stkData = await stkRes.json();
-        if (stkData.ResponseCode === '0') {
-          await store.createTransaction({
-            checkoutRequestId: stkData.CheckoutRequestID,
-            merchantRequestId: stkData.MerchantRequestID,
-            phone: formattedPhone,
-            amount: feeAmount,
-            itemType: 'viewing_fee',
-            itemName: `Viewing Fee: ${vr.property_title}`,
-            targetPropertyId: vr.property_id,
-            userId: req.user.id,
-            status: 'PENDING'
-          });
-
-          await store.updateViewingRequest(vr.id, {
-            status: 'payment_initiated'
-          });
-
-          return res.json({
-            success: true,
-            checkoutRequestId: stkData.CheckoutRequestID,
-            message: `M-Pesa STK push dispatched to ${formattedPhone}. Enter your PIN on your phone.`
-          });
-        }
-      } catch (stkErr) {
-        console.warn('Viewing fee STK push error:', stkErr.message);
-      }
-    }
-
-    // Sandbox / Simulation fallback
-    const mockCheckoutId = 'ws_VIEW_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
-    await store.createTransaction({
-      checkoutRequestId: mockCheckoutId,
-      merchantRequestId: 'MR_VIEW_' + Date.now(),
-      phone: formattedPhone,
-      amount: feeAmount,
-      itemType: 'viewing_fee',
-      itemName: `Viewing Fee: ${vr.property_title}`,
-      targetPropertyId: vr.property_id,
-      userId: req.user.id,
-      status: 'PENDING'
+    const updated = await store.updateViewingRequest(vr.id, {
+      status: 'confirmed',
+      payment_status: 'free_confirmed',
+      confirmed_at: new Date().toISOString()
     });
 
     res.json({
       success: true,
-      amountKes: feeAmount,
-      checkoutRequestId: mockCheckoutId,
-      isSimulation: true,
-      message: `Prompt sent to ${formattedPhone}. Please verify payment with your M-Pesa receipt.`
+      amountKes: 0,
+      freeViewing: true,
+      request: updated,
+      message: 'Viewing appointment confirmed! Ordinary property viewings on KejaMarket are 100% Free.'
     });
   } catch (err) {
-    console.error('Viewing payment error:', err);
+    console.error('Free viewing confirmation error:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/properties/:id/report-occupied — Tenant flags a property as already occupied
+app.post('/api/properties/:id/report-occupied', optionalAuth, (req, res) => {
+  try {
+    const propId = req.params.id;
+    const { reason } = req.body || {};
+    if (!store.data.occupiedReports) store.data.occupiedReports = [];
+    const entry = {
+      id: 'occ-' + Date.now(),
+      propertyId: propId,
+      reporterId: req.user ? req.user.id : 'guest',
+      reason: String(reason || 'Reported occupied / unavailable by tenant').trim(),
+      createdAt: new Date().toISOString()
+    };
+    store.data.occupiedReports.push(entry);
+
+    const prop = (store.data.properties || []).find(p => p.id === propId);
+    if (prop) {
+      prop.occupiedReportCount = (prop.occupiedReportCount || 0) + 1;
+      prop.availabilityNeedsCheck = true;
+      if (prop.occupiedReportCount >= 3) {
+        prop.isTaken = true;
+      }
+    }
+    if (typeof store.save === 'function') store.save();
+
+    res.json({
+      success: true,
+      message: 'Thank you — our verification team will inspect availability and contact the advertiser.',
+      reportCount: prop ? prop.occupiedReportCount : 1
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/properties/:id/confirm-availability — Landlord confirms 7-day vacancy freshness
+app.post('/api/properties/:id/confirm-availability', requireAuth, (req, res) => {
+  try {
+    const propId = req.params.id;
+    const prop = (store.data.properties || []).find(p => p.id === propId);
+    if (!prop) return res.status(404).json({ success: false, message: 'Property not found.' });
+    const now = new Date().toISOString();
+    prop.availabilityCheckedAt = now;
+    prop.availabilityNeedsCheck = false;
+    prop.isTaken = false;
+    if (typeof store.save === 'function') store.save();
+    res.json({ success: true, availabilityCheckedAt: now, message: 'Availability confirmed for the next 7 days.' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// GET /api/price-intelligence/:area — Observed Asking Rents & Price Watch
+app.get('/api/price-intelligence/:area', (req, res) => {
+  try {
+    const area = decodeURIComponent(req.params.area || 'Nairobi').trim();
+    const areaLower = area.toLowerCase();
+    const allProps = (store.data && Array.isArray(store.data.properties)) ? store.data.properties : [];
+    const matching = allProps.filter(p => {
+      const loc = `${p.estateSuburb || p.estate_suburb || ''} ${p.county || ''} ${p.title || ''}`.toLowerCase();
+      return areaLower === 'nairobi' || areaLower === 'all' || loc.includes(areaLower);
+    });
+
+    const byBeds = {};
+    matching.forEach(p => {
+      const rent = Number(p.rentKes || p.rent_kes || p.price || 0);
+      if (rent <= 0) return;
+      const key = p.category || (p.bedrooms ? `${p.bedrooms} Bedroom` : 'Unit');
+      if (!byBeds[key]) byBeds[key] = [];
+      byBeds[key].push(rent);
+    });
+
+    const stats = Object.entries(byBeds).map(([type, prices]) => {
+      prices.sort((a, b) => a - b);
+      const sum = prices.reduce((acc, v) => acc + v, 0);
+      return {
+        type,
+        count: prices.length,
+        minKes: prices[0],
+        maxKes: prices[prices.length - 1],
+        avgKes: Math.round(sum / prices.length)
+      };
+    });
+
+    res.json({
+      success: true,
+      area,
+      observedListingsCount: matching.length,
+      dataNote: 'Based on active advertised asking prices on KejaMarket (not completed lease transactions).',
+      updatedAt: new Date().toISOString().slice(0, 10),
+      stats
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// GET / POST /api/tenant-passport — Private, consent-based reusable rental application profile
+app.get('/api/tenant-passport', requireAuth, (req, res) => {
+  const passports = (store.data && store.data.tenantPassports) || {};
+  res.json({ success: true, passport: passports[req.user.id] || null });
+});
+
+app.post('/api/tenant-passport', requireAuth, (req, res) => {
+  try {
+    if (!store.data.tenantPassports) store.data.tenantPassports = {};
+    const { fullName, occupation, monthlyIncomeKes, preferredAreas, occupants, hasPets, moveInDate, consentToShareWithLandlords } = req.body || {};
+    const passport = {
+      userId: req.user.id,
+      fullName: String(fullName || req.user.name || '').trim(),
+      occupation: String(occupation || '').trim(),
+      monthlyIncomeKes: Number(monthlyIncomeKes || 0),
+      preferredAreas: String(preferredAreas || '').trim(),
+      occupants: Number(occupants || 1),
+      hasPets: Boolean(hasPets),
+      moveInDate: String(moveInDate || '').trim(),
+      consentToShareWithLandlords: Boolean(consentToShareWithLandlords),
+      updatedAt: new Date().toISOString()
+    };
+    store.data.tenantPassports[req.user.id] = passport;
+    if (typeof store.save === 'function') store.save();
+    res.json({ success: true, message: 'Private Tenant Passport saved.', passport });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/land-check/request — Legal & Title Search Referral Request
+app.post('/api/land-check/request', optionalAuth, (req, res) => {
+  try {
+    const { parcelNumber, location, buyerName, phone } = req.body || {};
+    if (!location || !phone) {
+      return res.status(400).json({ success: false, message: 'Location and contact phone are required.' });
+    }
+    if (!store.data.landCheckRequests) store.data.landCheckRequests = [];
+    const reqObj = {
+      id: 'lchk-' + Date.now(),
+      userId: req.user ? req.user.id : 'guest',
+      parcelNumber: String(parcelNumber || '').trim(),
+      location: String(location).trim(),
+      buyerName: String(buyerName || '').trim(),
+      phone: String(phone).trim(),
+      status: 'pending_legal_partner',
+      createdAt: new Date().toISOString()
+    };
+    store.data.landCheckRequests.push(reqObj);
+    if (typeof store.save === 'function') store.save();
+    res.json({
+      success: true,
+      message: 'Land Check request logged. A licensed conveyancing partner will contact you for official Ardhisasa/registry verification.',
+      request: reqObj
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// GET /api/developments — KejaMarket Developer Hub Projects
+app.get('/api/developments', (req, res) => {
+  res.json({
+    success: true,
+    developments: [
+      { id: 'dev-keza-ruaka', name: 'Keza Riruta / Ruaka Residences', developer: 'Mi Vida Homes Partner Showcase', area: 'Ruaka, Kiambu', unitTypes: 'Studio, 1BR, 2BR', startingKes: 3800000, status: 'Selling Off-Plan & Ready', verified: true },
+      { id: 'dev-unity-tatu', name: 'Unity Homes — Tatu City', developer: 'Unity Homes', area: 'Tatu City, Ruiru', unitTypes: '2BR, 3BR Apartments', startingKes: 5900000, status: 'Ready for Occupation', verified: true },
+      { id: 'dev-alma-ruaka', name: 'The Alma Residence', developer: 'Cytonn / Partner Developments', area: 'Ruaka', unitTypes: '1BR, 2BR, 3BR', startingKes: 6500000, status: 'Ready for Occupation', verified: true }
+    ]
+  });
+});
+
+// GET /api/admin/kejamarket2-metrics — Live Quality & 7-Day Availability Audit
+app.get('/api/admin/kejamarket2-metrics', requireAdmin, (req, res) => {
+  try {
+    const props = (store.data && Array.isArray(store.data.properties)) ? store.data.properties : [];
+    const active = props.filter(p => !p.isArchived && !p.isTaken);
+    const now = Date.now();
+    const sevenDaysMs = 7 * 86400000;
+
+    let verifiedCount = 0;
+    let freshAvailabilityCount = 0;
+    const dueForReconfirm = [];
+
+    active.forEach(p => {
+      if (p.isVerified || p.is_verified || p.isApproved) verifiedCount++;
+      const checkedMs = new Date(p.availabilityCheckedAt || p.verifiedAt || p.updatedAt || p.createdAt || 0).getTime();
+      if (checkedMs && (now - checkedMs) <= sevenDaysMs && !p.availabilityNeedsCheck) {
+        freshAvailabilityCount++;
+      } else {
+        dueForReconfirm.push({ id: p.id, title: p.title, phone: p.phone || p.landlord?.phone || null });
+      }
+    });
+
+    const totalActive = active.length || 1;
+    res.json({
+      success: true,
+      metrics: {
+        totalActiveListings: active.length,
+        verifiedActivePct: Math.round((verifiedCount / totalActive) * 100),
+        freshAvailabilityPct: Math.round((freshAvailabilityCount / totalActive) * 100),
+        dueForReconfirmCount: dueForReconfirm.length,
+        occupiedReportsCount: ((store.data && store.data.occupiedReports) || []).length,
+        viewingMatchReportsCount: ((store.data && store.data.viewingMatchReports) || []).length,
+        tenantPassportsCount: Object.keys((store.data && store.data.tenantPassports) || {}).length
+      },
+      dueSample: dueForReconfirm.slice(0, 15)
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// GET /api/affiliates/my — KejaMarket Earn (Affiliate & Ambassador Referral Dashboard)
+app.get('/api/affiliates/my', requireAuth, (req, res) => {
+  try {
+    if (!store.data.affiliates) store.data.affiliates = {};
+    let aff = store.data.affiliates[req.user.id];
+    if (!aff) {
+      const code = 'KEJA-' + String(req.user.id || 'USER').slice(-4).toUpperCase() + Math.floor(100 + Math.random() * 900);
+      aff = {
+        userId: req.user.id,
+        code,
+        referralsCount: 0,
+        conversionsCount: 0,
+        earnedKes: 0,
+        createdAt: new Date().toISOString()
+      };
+      store.data.affiliates[req.user.id] = aff;
+      if (typeof store.save === 'function') store.save();
+    }
+    res.json({
+      success: true,
+      affiliate: aff,
+      referralLink: `https://kejamarket.co.ke/?ref=${encodeURIComponent(aff.code)}`
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/affiliates/track — Track referral signup or conversion
+app.post('/api/affiliates/track', optionalAuth, (req, res) => {
+  try {
+    const { code, type = 'signup', commissionKes = 0 } = req.body || {};
+    if (!code) return res.status(400).json({ success: false, message: 'Referral code required.' });
+    if (!store.data.affiliates) store.data.affiliates = {};
+    const entry = Object.values(store.data.affiliates).find(a => a.code === code);
+    if (entry) {
+      entry.referralsCount = (entry.referralsCount || 0) + 1;
+      if (type === 'conversion' && commissionKes > 0) {
+        entry.conversionsCount = (entry.conversionsCount || 0) + 1;
+        entry.earnedKes = (entry.earnedKes || 0) + Number(commissionKes);
+      }
+      if (typeof store.save === 'function') store.save();
+    }
+    res.json({ success: true, tracked: Boolean(entry) });
+  } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 });

@@ -301,6 +301,28 @@ const KejaViewing = {
         </button>
       </div>
     `;
+  },
+
+  async reportMatch(viewingId, matched, notes = '') {
+    try {
+      const token = localStorage.getItem('keja_token') || sessionStorage.getItem('keja_token') || '';
+      const res = await fetch(`/api/viewings/${encodeURIComponent(viewingId)}/report-match`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({ matched, notes })
+      });
+      const data = await res.json();
+      if (window.app && app.showToast) {
+        app.showToast(data.message || 'Feedback submitted!', data.success ? 'success' : 'error');
+      }
+      return data;
+    } catch (err) {
+      if (window.app && app.showToast) app.showToast('Could not submit report: ' + err.message, 'error');
+      return { success: false };
+    }
   }
 };
 

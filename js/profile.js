@@ -5,6 +5,8 @@
  */
 
 const kejaProfile = (() => {
+  const ROLES = { ADMIN: 'admin', LANDLORD: 'landlord', AGENCY: 'agency', SERVICE: 'service', TENANT: 'tenant' };
+
   // Default mock notifications for users
   const NOTIFICATIONS_STORAGE_KEY = 'keja_notifications';
 
@@ -44,7 +46,11 @@ const kejaProfile = (() => {
     ];
   }
 
-  function init() {
+  // Accessibility: add aria-labels to theme & language toggles
+const themeToggle = document.getElementById('profile-theme-toggle');
+if (themeToggle) themeToggle.setAttribute('aria-label','Toggle dark/light theme');
+const langSelect = document.getElementById('profile-lang-select');
+if (langSelect) langSelect.setAttribute('aria-label','Select language');
     // Apply saved theme
     const savedTheme = localStorage.getItem('keja_theme');
     if (savedTheme === 'dark') {
@@ -58,6 +64,22 @@ const kejaProfile = (() => {
   }
 
   function toggleTheme(explicitMode) {
+  // Use UI Settings utility
+  const isDark = explicitMode !== undefined 
+    ? explicitMode === 'dark' 
+    : !document.documentElement.classList.contains('dark-theme');
+
+  if (isDark) {
+    Theme.apply('dark');
+    if (window.app) window.app.showToast('Dark mode enabled 🌙', 'info');
+  } else {
+    Theme.apply('light');
+    if (window.app) window.app.showToast('Light mode enabled ☀️', 'info');
+  }
+
+  const themeCheckbox = document.getElementById('profile-theme-toggle');
+  if (themeCheckbox) themeCheckbox.checked = isDark;
+}
     const isDark = explicitMode !== undefined 
       ? explicitMode === 'dark' 
       : !document.documentElement.classList.contains('dark-theme');
@@ -98,9 +120,22 @@ const kejaProfile = (() => {
    */
   function renderProfileMenu(session) {
     const container = document.getElementById('auth-profile-menu-container');
-    if (!container || !session) return;
+    if (!container) return;
+if (!session) {
+  console.warn('Profile: No session data – showing guest view');
+  container.innerHTML = '<p class="profile-guest">Please sign‑in to see your profile.</p>';
+  return;
+}
 
     const isAdmin = Boolean(
+      session && (
+        session.id === 'usr-admin-01' ||
+        session.role === ROLES.ADMIN ||
+        session.isAdmin === true ||
+        (session.email && session.email.toLowerCase().includes('admin')) ||
+        (session.name && session.name.toLowerCase().includes('admin'))
+      )
+    );
       session.id === 'usr-admin-01' || 
       session.role === 'admin' ||
       session.isAdmin === true ||
@@ -153,13 +188,19 @@ const kejaProfile = (() => {
         </div>
       `;
     } else {
-      roleActionButtons = `
+            roleActionButtons = `
         <div class="profile-quick-actions">
           <button class="p-btn p-btn-green" onclick="app.closeModal('modal-auth'); app.toggleFavoritesView();">
             <i class="fas fa-heart"></i> Saved Homes
           </button>
-          <button class="p-btn p-btn-secondary" onclick="app.closeModal('modal-auth'); app.openModal('modal-lead-movers');">
-            <i class="fas fa-truck-moving"></i> Request Mover
+          <button class="p-btn p-btn-secondary" onclick="app.closeModal('modal-auth'); tenantPortal.openRequests();">
+            <i class="fas fa-file-contract"></i> My Requests
+          </button>
+          <button class="p-btn p-btn-secondary" onclick="app.closeModal('modal-auth'); tenantPortal.openPayments();">
+            <i class="fas fa-receipt"></i> Payments
+          </button>
+          <button class="p-btn p-btn-secondary" onclick="app.closeModal('modal-auth'); window.KejaModules && KejaModules.openAffiliateProgram();">
+            <i class="fas fa-gift" style="color:#059669;"></i> KejaMarket Earn
           </button>
         </div>
       `;

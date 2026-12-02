@@ -106,10 +106,12 @@
         '<div class="km-detail-screen km-desk-detail-screen">',
 
         // CAROUSEL
-        '<div class="km-detail-carousel" id="km-desk-carousel-box" style="position:relative;overflow:hidden;border-radius:12px 12px 0 0;max-height:340px;">',
-        '<img id="km-desk-hero-img" src="', e(media[0].url), '" alt="', e(p.title), '" style="width:100%;height:340px;object-fit:cover;display:block;">',
+        '<div class="km-detail-carousel" id="km-desk-carousel-box" style="position:relative;overflow:hidden;border-radius:12px 12px 0 0;max-height:340px;user-select:none;">',
+        '<img id="km-desk-hero-img" src="', e(media[0].url), '" alt="', e(p.title), '" draggable="false" style="width:100%;height:340px;object-fit:cover;display:block;transition:opacity 0.2s ease;">',
         '<span style="position:absolute;top:12px;left:12px;z-index:4;background:', badge.color, ';color:#fff;font-weight:800;font-size:11px;padding:4px 10px;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,0.3);display:inline-flex;align-items:center;gap:5px;"><i class="fas ', badge.icon, '"></i> ', badge.label, '</span>',
         '<div style="position:absolute;top:12px;right:12px;z-index:4;background:rgba(0,0,0,0.65);color:#fff;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;"><i class="fas fa-camera"></i> <span id="km-desk-photo-cur">1</span> / ', media.length, '</div>',
+        media.length > 1 ? '<button type="button" id="km-desk-prev-btn" aria-label="Previous photo" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,0.35);background:rgba(15,23,42,0.65);backdrop-filter:blur(4px);color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.28);"><i class="fas fa-chevron-left"></i></button>' : '',
+        media.length > 1 ? '<button type="button" id="km-desk-next-btn" aria-label="Next photo" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,0.35);background:rgba(15,23,42,0.65);backdrop-filter:blur(4px);color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.28);"><i class="fas fa-chevron-right"></i></button>' : '',
         '</div>',
 
         // THUMBNAILS
@@ -137,6 +139,21 @@
         '<button type="button" class="km-desk-video-btn" style="background:#25D366;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:5px;"><i class="fas fa-video"></i> Video Tour</button>',
         '</div></div></div>',
 
+        // KEJAMARKET 2-LEVEL VERIFICATION & PROPERTY PASSPORT
+        '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px 14px;margin-bottom:14px;">',
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">',
+        '<div style="font-size:12.5px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:6px;"><i class="fas fa-passport" style="color:#006818;"></i> KejaMarket Property Passport</div>',
+        '<span style="background:', ((Date.now() - new Date(p.availabilityCheckedAt || p.verifiedAt || p.updatedAt || p.createdAt || Date.now()).getTime()) <= 7*86400000 ? '#dcfce7' : '#fef3c7'), ';color:', ((Date.now() - new Date(p.availabilityCheckedAt || p.verifiedAt || p.updatedAt || p.createdAt || Date.now()).getTime()) <= 7*86400000 ? '#166534' : '#92400e'), ';font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;"><i class="fas fa-clock"></i> ', ((Date.now() - new Date(p.availabilityCheckedAt || p.verifiedAt || p.updatedAt || p.createdAt || Date.now()).getTime()) <= 7*86400000 ? 'Availability Confirmed (' + new Date(p.availabilityCheckedAt || p.verifiedAt || p.updatedAt || p.createdAt || Date.now()).toLocaleDateString() + ')' : '7-Day Reconfirmation Due'), '</span>',
+        '</div>',
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:11.5px;">',
+        '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;"><strong style="color:#006818;">Level 1: Advertiser</strong><div style="color:#475569;margin-top:2px;">Phone &amp; Identity Checked (Free)</div></div>',
+        '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;"><strong style="color:#006818;">Level 2: Property</strong><div style="color:#475569;margin-top:2px;">Location, Rep &amp; Photos Audited</div></div>',
+        '</div>',
+        '<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#64748b;">',
+        '<span>7-day vacancy verification cycle active</span>',
+        '<button type="button" onclick="window.KejaModules ? KejaModules.reportOccupied(\'', e(p.id), '\') : (window.app && app.showToast && app.showToast(\'Reported occupied.\', \'info\'))" style="background:none;border:none;color:#dc2626;font-weight:700;cursor:pointer;padding:0;font-size:11px;"><i class="fas fa-flag"></i> Report Occupied</button>',
+        '</div></div>',
+
         // ZERO FEE CARD
         '<div class="km-zero-viewing-fee-card">',
         '<div class="km-zero-fee-icon"><i class="fas fa-shield-alt"></i></div>',
@@ -155,17 +172,19 @@
         '<div class="km-spec-card"><div class="km-spec-card-icon"><i class="fas fa-bolt"></i></div><div class="km-spec-card-value">', e(elecStr), '</div><div class="km-spec-card-label">Electricity</div></div>',
         '</div>',
 
-        // MOVE-IN BREAKDOWN
+        // MOVE-IN BREAKDOWN (True Cost: One-Time vs Recurring)
         '<div class="km-move-in-breakdown-card">',
-        '<div class="km-breakdown-header"><h4><i class="fas fa-calculator" style="color:#006818;"></i> Transparent Move-In Breakdown</h4><span class="km-breakdown-badge">Upfront Terms</span></div>',
+        '<div class="km-breakdown-header"><h4><i class="fas fa-calculator" style="color:#006818;"></i> KejaMarket True Cost</h4><span class="km-breakdown-badge">No Hidden Fees</span></div>',
         '<div class="km-breakdown-rows">',
-        '<div class="km-breakdown-row"><span>1st Month Rent</span><strong>KSh ', fmt(rent), '</strong></div>',
-        '<div class="km-breakdown-row"><span>Refundable Security Deposit</span><strong>', depositStr, '</strong></div>',
-        '<div class="km-breakdown-row"><span>Water Deposit / Account</span><span class="km-row-highlight">Pre-paid Meter (KSh 0)</span></div>',
-        '<div class="km-breakdown-row"><span>Electricity (KPLC Token)</span><span class="km-row-highlight">Direct Token Meter (KSh 0)</span></div>',
-        '<div class="km-breakdown-row"><span>Service Charge (Garbage &amp; Security)</span><span class="km-row-highlight">Included</span></div>',
+        '<div class="km-breakdown-row"><span>1st Month Rent <small style="color:#64748b;">(Recurring)</small></span><strong>KSh ', fmt(rent), '</strong></div>',
+        '<div class="km-breakdown-row"><span>Security Deposit <small style="color:#64748b;">(One-Time, Refundable)</small></span><strong>', depositStr, '</strong></div>',
+        '<div class="km-breakdown-row"><span>Agency / Viewing Fee <small style="color:#64748b;">(One-Time)</small></span><span class="km-row-highlight">KSh 0</span></div>',
+        '<div class="km-breakdown-row"><span>Water Connection / Meter</span><span class="km-row-highlight">', e(p.waterConnectionFee ? 'KSh ' + fmt(p.waterConnectionFee) + ' (One-Time)' : 'Metered / KSh 0'), '</span></div>',
+        '<div class="km-breakdown-row"><span>Service Charge <small style="color:#64748b;">(Recurring)</small></span><span class="km-row-highlight">', e(p.serviceCharge ? 'KSh ' + fmt(p.serviceCharge) + '/mo' : 'Included'), '</span></div>',
+        '<div class="km-breakdown-row"><span>Parking &amp; Pet Policy</span><span style="color:#334155;font-weight:600;font-size:11.5px;">', e(p.parkingNote || 'Confirm slot at viewing'), ' &bull; ', e(p.petPolicy || 'Ask caretaker'), '</span></div>',
         '<div class="km-breakdown-divider"></div>',
-        '<div class="km-breakdown-row km-breakdown-total"><span>Estimated Total Move-In</span><span class="km-total-amount">KSh ', fmt(totalMoveIn), '</span></div>',
+        '<div class="km-breakdown-row km-breakdown-total"><span>Estimated Move-In Total</span><span class="km-total-amount">KSh ', fmt(totalMoveIn + Number(p.waterConnectionFee || 0)), '</span></div>',
+        '<div style="font-size:10.5px;color:#64748b;margin-top:6px;"><i class="fas fa-info-circle"></i> Refund terms: Deposit refundable upon handover inspection minus unpaid utility bills.</div>',
         '</div></div>',
 
         // UTILITIES CHECKLIST
@@ -195,26 +214,43 @@
         '</div>',
         '<div id="km-desk-detail-map" style="height:220px;border-radius:10px;overflow:hidden;"></div>',
         '<div style="color:#006818;font-weight:700;font-size:11.5px;display:flex;align-items:center;gap:6px;margin-top:6px;"><i class="fas fa-check-circle" style="color:#006818;"></i> 100% Verified Location &amp; Direct Directions</div>',
+        '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">',
+        '<button type="button" onclick="window.KejaNeighbourhood && KejaNeighbourhood.open(\'', e(areaStr.replace(/'/g, '')), '\')" style="flex:1;min-width:140px;background:#f0fdf4;color:#065f46;border:1px solid #86efac;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class="fas fa-city"></i> ', e(areaStr), ' Guide</button>',
+        '<button type="button" onclick="window.KejaModules && KejaModules.openPriceIntelligence(\'', e(areaStr.replace(/'/g, '')), '\')" style="flex:1;min-width:140px;background:#fefce8;color:#854d0e;border:1px solid #fde047;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class="fas fa-chart-line"></i> Rent Watch</button>',
+        '<button type="button" onclick="window.KejaMoveIn && KejaMoveIn.open(\'', e(p.id), '\')" style="flex:1;min-width:140px;background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class="fas fa-truck-moving"></i> Move-In Journey</button>',
+        '<button type="button" onclick="window.KejaModules && KejaModules.openTenantPassport()" style="flex:1;min-width:140px;background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;"><i class="fas fa-id-card"></i> Tenant Passport</button>',
+        '</div>',
         '</div>',
 
-        // LANDLORD CARD
-        '<div class="km-landlord-card">',
-        '<div class="km-landlord-info">',
-        '<div class="km-landlord-avatar" style="position:relative;">', landlordInitials,
-        '<span style="position:absolute;bottom:0;right:0;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #fff;display:block;"></span></div>',
-        '<div style="flex:1;">',
-        '<div class="km-landlord-name">', e(landlordName), '</div>',
-        '<div class="km-landlord-meta"><i class="fas fa-check-circle" style="color:#006818;"></i> Identity Verified &bull; Direct Landlord &bull; Replies fast</div>',
-        '<div style="font-size:11px;color:#22c55e;margin-top:2px;font-weight:600;">&#x25CF; Online now</div>',
-        '</div></div>',
-        '<div class="km-comm-hub-grid">',
-        '<button type="button" class="km-comm-hub-btn km-comm-chat km-desk-chat-btn"><i class="fas fa-comment-dots"></i><span>In-App Chat</span></button>',
-        '<a href="', waLink, '" target="_blank" rel="noopener noreferrer" class="km-comm-hub-btn km-comm-wa"><i class="fab fa-whatsapp"></i><span>WhatsApp</span></a>',
-        '<button type="button" class="km-comm-hub-btn km-comm-call km-desk-inapp-call-btn" title="HD In-App Voice Call"><i class="fas fa-phone-alt"></i><span>In-App Call</span></button>',
-        '<a href="tel:', phone, '" class="km-comm-hub-btn km-comm-call" style="background:#f8fafc; color:#475569;" title="Direct GSM Call"><i class="fas fa-sim-card"></i><span>Direct Phone</span></a>',
-        '<button type="button" class="km-comm-hub-btn km-comm-view km-desk-walkin-btn2"><i class="fas fa-calendar-check"></i><span>Book Viewing</span></button>',
-        '<button type="button" class="km-comm-hub-btn km-comm-share km-desk-share-hub-btn" style="background:#f0fdf4; border:1px solid #86efac; color:#006818;" title="Share Listing"><i class="fas fa-share-alt"></i><span>Share House</span></button>',
-        '</div></div>',
+        // LANDLORD CARD (WhatsApp Live Presence + Jiji Clarity + KejaMarket Hub)
+        '<div class="km-landlord-card" style="display:block !important;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:18px;box-shadow:0 2px 12px rgba(15,23,42,0.05);margin-bottom:16px;">',
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid #f1f5f9;">',
+        '<div style="display:flex;align-items:center;gap:12px;min-width:0;">',
+        '<div class="km-landlord-avatar" style="position:relative;width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#075e54,#128c7e);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;flex-shrink:0;box-shadow:0 2px 8px rgba(7,94,84,0.25);">', landlordInitials,
+        '<span style="position:absolute;bottom:1px;right:1px;width:13px;height:13px;border-radius:50%;background:#25d366;border:2.5px solid #fff;display:block;"></span></div>',
+        '<div style="min-width:0;">',
+        '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">',
+        '<span class="km-landlord-name" style="font-weight:800;font-size:15.5px;color:#0f172a;">', e(landlordName), '</span>',
+        '<span style="background:#dcfce7;color:#15803d;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;display:inline-flex;align-items:center;gap:4px;"><i class="fas fa-shield-check"></i> Verified ID</span>',
+        '<span style="background:#f1f5f9;color:#475569;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;">Direct Landlord</span>',
+        '</div>',
+        '<div style="font-size:12.5px;margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">',
+        '<span style="color:#16a34a;font-weight:700;display:inline-flex;align-items:center;gap:4px;"><span style="width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block;"></span>',
+        (p.landlord && p.landlord.lastSeen ? 'last seen ' + e(p.landlord.lastSeen) : 'online'),
+        '</span>',
+        '<span style="color:#94a3b8;">&bull;</span>',
+        '<span style="color:#64748b;font-weight:500;">Replies within 5 mins</span>',
+        '</div></div></div>',
+        '<button type="button" class="km-desk-share-hub-btn" style="background:#f8fafc;border:1px solid #e2e8f0;color:#475569;border-radius:10px;padding:8px 12px;font-weight:700;font-size:12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;flex-shrink:0;white-space:nowrap;" title="Share Listing"><i class="fas fa-share-alt"></i><span>Share</span></button>',
+        '</div>',
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;">',
+        '<a href="tel:', phone, '" class="km-comm-hub-btn" style="background:#006818;color:#ffffff;border:none;border-radius:10px;padding:11px 14px;font-weight:700;font-size:13.5px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap;"><i class="fas fa-phone-alt"></i><span>Call ', e(phone), '</span></a>',
+        '<button type="button" class="km-comm-hub-btn km-desk-chat-btn" style="background:#e7fce3;color:#075e54;border:1.5px solid #86efac;border-radius:10px;padding:11px 14px;font-weight:700;font-size:13.5px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;"><i class="fas fa-comment-dots"></i><span>Start In-App Chat</span></button>',
+        '<a href="', waLink, '" target="_blank" rel="noopener noreferrer" class="km-comm-hub-btn" style="background:#25d366;color:#ffffff;border:none;border-radius:10px;padding:10px 14px;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap;"><i class="fab fa-whatsapp"></i><span>WhatsApp Chat</span></a>',
+        '<button type="button" class="km-comm-hub-btn km-desk-inapp-call-btn" style="background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:10px 14px;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;" title="HD In-App Voice Call"><i class="fas fa-headset" style="color:#00a884;"></i><span>HD In-App Call</span></button>',
+        '</div>',
+        '<button type="button" class="km-comm-hub-btn km-desk-walkin-btn2" style="width:100%;margin-top:10px;background:#0f172a;color:#ffffff;border:none;border-radius:10px;padding:11px 14px;font-weight:700;font-size:13.5px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;"><i class="fas fa-calendar-check"></i><span>Book Free In-Person Viewing</span></button>',
+        '</div>',
 
         // SAFETY TIPS
         '<div class="km-safety-tips-card">',
@@ -240,9 +276,9 @@
         '<div style="position:sticky;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e2e8f0;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:100;box-shadow:0 -2px 10px rgba(0,0,0,0.08);">',
         '<div><div style="font-size:1.1rem;font-weight:900;color:#006818;">KSh ', fmt(rent), '/', period, '</div>',
         '<div style="font-size:11px;color:#64748b;">', e(areaStr), ' &middot; ', e(p.title), '</div></div>',
-        '<div style="display:flex;gap:8px;">',
-        '<button type="button" class="km-desk-walkin-btn" style="background:#006818;color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;"><i class="fas fa-walking"></i> Walk-In</button>',
-        '<button type="button" class="km-desk-video-btn" style="background:#25D366;color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;"><i class="fas fa-video"></i> Video Tour</button>',
+        '<div style="display:flex;gap:8px;flex-shrink:0;">',
+        '<button type="button" class="km-desk-walkin-btn" style="background:#006818;color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;"><i class="fas fa-walking"></i> Walk-In</button>',
+        '<button type="button" class="km-desk-video-btn" style="background:#25D366;color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;"><i class="fas fa-video"></i> Video Tour</button>',
         '</div></div>'
       ].join('');
 
@@ -251,19 +287,79 @@
 
     // Wire event listeners after HTML is injected
     wireEvents: function(modalEl, p, openChatFn, requestViewingFn) {
+      var thumbs = Array.prototype.slice.call(modalEl.querySelectorAll('#km-desk-thumbs-strip .km-detail-thumb'));
+      var currentIdx = 0;
+
+      function showPhotoAt(index) {
+        if (!thumbs.length) return;
+        currentIdx = (index + thumbs.length) % thumbs.length;
+        var target = thumbs[currentIdx];
+        var hero = document.getElementById('km-desk-hero-img');
+        if (hero && target.dataset.url) hero.src = target.dataset.url;
+        var counter = document.getElementById('km-desk-photo-cur');
+        if (counter) counter.textContent = String(currentIdx + 1);
+        thumbs.forEach(function(t) { t.classList.remove('active'); });
+        target.classList.add('active');
+        try { target.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch (e) {}
+      }
+
       // Thumbnail clicks
-      modalEl.querySelectorAll('#km-desk-thumbs-strip .km-detail-thumb').forEach(function(img) {
+      thumbs.forEach(function(img, i) {
         img.addEventListener('click', function() {
-          var url = this.dataset.url;
-          var cur = this.dataset.idx;
-          var hero = document.getElementById('km-desk-hero-img');
-          if (hero) hero.src = url;
-          var counter = document.getElementById('km-desk-photo-cur');
-          if (counter) counter.textContent = cur;
-          modalEl.querySelectorAll('#km-desk-thumbs-strip .km-detail-thumb').forEach(function(t){t.classList.remove('active');});
-          img.classList.add('active');
+          showPhotoAt(i);
         });
       });
+
+      // Prev / Next arrow buttons
+      var prevBtn = modalEl.querySelector('#km-desk-prev-btn');
+      var nextBtn = modalEl.querySelector('#km-desk-next-btn');
+      if (prevBtn) prevBtn.addEventListener('click', function(e) { e.stopPropagation(); showPhotoAt(currentIdx - 1); });
+      if (nextBtn) nextBtn.addEventListener('click', function(e) { e.stopPropagation(); showPhotoAt(currentIdx + 1); });
+
+      // Touch & mouse swipe on desktop carousel
+      var carouselBox = modalEl.querySelector('#km-desk-carousel-box');
+      if (carouselBox && thumbs.length > 1) {
+        var dragStartX = null;
+        carouselBox.addEventListener('touchstart', function(e) {
+          if (e.touches && e.touches[0]) dragStartX = e.touches[0].clientX;
+        }, { passive: true });
+        carouselBox.addEventListener('touchend', function(e) {
+          if (dragStartX === null || !e.changedTouches || !e.changedTouches[0]) return;
+          var diff = e.changedTouches[0].clientX - dragStartX;
+          dragStartX = null;
+          if (Math.abs(diff) > 30) {
+            showPhotoAt(diff > 0 ? currentIdx - 1 : currentIdx + 1);
+          }
+        }, { passive: true });
+        carouselBox.addEventListener('mousedown', function(e) { dragStartX = e.clientX; });
+        carouselBox.addEventListener('mouseup', function(e) {
+          if (dragStartX === null) return;
+          var diff = e.clientX - dragStartX;
+          dragStartX = null;
+          if (Math.abs(diff) > 35) {
+            showPhotoAt(diff > 0 ? currentIdx - 1 : currentIdx + 1);
+          }
+        });
+      }
+
+      // Keyboard ArrowLeft / ArrowRight when modal is open
+      if (window._kmDeskKeyHandler) {
+        document.removeEventListener('keydown', window._kmDeskKeyHandler);
+      }
+      window._kmDeskKeyHandler = function(e) {
+        var detailModal = document.getElementById('modal-property-detail');
+        if (!detailModal || detailModal.style.display === 'none' || !detailModal.classList.contains('open') && getComputedStyle(detailModal).display === 'none') return;
+        var activeTag = document.activeElement && document.activeElement.tagName;
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          showPhotoAt(currentIdx - 1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          showPhotoAt(currentIdx + 1);
+        }
+      };
+      document.addEventListener('keydown', window._kmDeskKeyHandler);
 
       // Walk-In buttons
       modalEl.querySelectorAll('.km-desk-walkin-btn, .km-desk-walkin-btn2').forEach(function(btn) {

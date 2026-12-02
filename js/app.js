@@ -465,7 +465,16 @@ class NairobiRentalsApp {
 
   setQuickSuburbFilter(suburbName, btnEl) {
     this.selectedSuburb = (suburbName || '').trim();
-    
+    this.selectedLocation = null;
+    if (!this.selectedSuburb) {
+      this.activeCounty = 'all';
+    }
+
+    const headerLocLabel = document.getElementById('header-location-label');
+    if (headerLocLabel) {
+      headerLocLabel.textContent = this.selectedSuburb || 'All Kenya';
+    }
+
     // Update active visual style on .km-suburb-pill
     document.querySelectorAll('.km-suburb-pill').forEach(pill => {
       let isMatch = false;
@@ -478,6 +487,130 @@ class NairobiRentalsApp {
       }
       pill.classList.toggle('active', isMatch);
     });
+
+    // Expand sub-areas / sub-zones bar below Major Towns pills
+    this._renderMajorTownSubZones(this.selectedSuburb);
+
+    this.currentPage = 1;
+    this.applyFilters();
+    this.updateResultsCountDisplay();
+  }
+
+  _renderMajorTownSubZones(areaName, subZoneParent) {
+    const container = document.getElementById('km-major-towns-subzones');
+    if (!container) return;
+
+    if (!areaName) {
+      container.style.display = 'none';
+      container.innerHTML = '';
+      return;
+    }
+
+    const kca = window.KENYA_COUNTY_AREAS || {};
+    const norm = areaName.toLowerCase().trim();
+    let items = [];
+    let headerLabel = areaName;
+
+    // 1. Check if areaName matches a county (e.g. 'Nairobi', 'Nakuru', 'Kisumu', 'Eldoret')
+    const countyKey = Object.keys(kca).find(k =>
+      k !== 'all' && (
+        k.toLowerCase() === norm ||
+        (kca[k].name || '').toLowerCase() === norm ||
+        (kca[k].name || '').toLowerCase().startsWith(norm)
+      )
+    );
+
+    if (countyKey && kca[countyKey] && Array.isArray(kca[countyKey].areas)) {
+      const countyAreas = kca[countyKey].areas.filter(a => a.val !== '');
+      // Check if an area inside this county matches areaName more specifically (e.g. Nakuru vs Nakuru Town)
+      const exactArea = countyAreas.find(a => (a.name || '').toLowerCase() === norm || (a.val || '').toLowerCase() === norm);
+      if (exactArea && exactArea.subZones && exactArea.subZones.length > 0 && norm !== 'nairobi') {
+        items = exactArea.subZones.map(sz => ({ name: sz, val: sz, hasChildren: false }));
+        headerLabel = exactArea.name;
+      } else if (countyAreas.length > 0) {
+        items = countyAreas.slice(0, 18).map(a => ({
+          name: a.name,
+          val: a.val || a.name,
+          hasChildren: Array.isArray(a.subZones) && a.subZones.length > 0
+        }));
+        headerLabel = kca[countyKey].name;
+      }
+    }
+
+    // 2. Otherwise search all counties for matching area with subZones
+    if (items.length === 0) {
+      for (const cKey of Object.keys(kca)) {
+        if (cKey === 'all' || !kca[cKey] || !Array.isArray(kca[cKey].areas)) continue;
+        const found = kca[cKey].areas.find(a =>
+          ((a.name || '').toLowerCase() === norm || (a.val || '').toLowerCase() === norm) &&
+          Array.isArray(a.subZones) && a.subZones.length > 0
+        );
+        if (found) {
+          items = found.subZones.map(sz => ({ name: sz, val: sz, hasChildren: false }));
+          headerLabel = found.name;
+          break;
+        }
+      }
+    }
+
+    if (items.length === 0) {
+      container.style.display = 'none';
+      container.innerHTML = '';
+      return;
+    }
+
+    const parentEsc = areaName.replace(/'/g, "\\'");
+    const backBtn = subZoneParent
+      ? `<button type="button" onclick="app._renderMajorTownSubZones('${subZoneParent.replace(/'/g, "\\'")}'); app.selectQuickSubZone('${subZoneParent.replace(/'/g, "\\'")}', true);" style="padding:3px 9px; border-radius:14px; border:1px solid #cbd5e1; background:#ffffff; font-size:11px; font-weight:700; color:#475569; cursor:pointer;"><i class="fas fa-arrow-left" style="font-size:9px; margin-right:3px;"></i> Back</button>`
+      : '';
+
+    container.style.display = 'flex';
+    container.innerHTML = `
+      ${backBtn}
+      <span style="font-size:11px; font-weight:800; color:#006818; white-space:nowrap; margin-right:2px;"><i class="fas fa-layer-group"></i> ${headerLabel}:</span>
+      <button type="button" class="km-suburb-subpill active" onclick="app.selectQuickSubZone('${parentEsc}', true, this)" style="padding:3px 10px; border-radius:16px; border:1px solid #006818; background:#006818; color:#fff; font-size:11px; font-weight:700; cursor:pointer;">All ${headerLabel}</button>
+      ${items.map(it => {
+        const valEsc = (it.val || it.name).replace(/'/g, "\\'");
+        const arrow = it.hasChildren ? ' <i class="fas fa-chevron-right" style="font-size:9px; opacity:0.65; margin-left:2px;"></i>' : '';
+        return `<button type="button" class="km-suburb-subpill" onclick="app.selectQuickSubZone('${valEsc}', false, this, '${parentEsc}')" style="padding:3px 10px; border-radius:16px; border:1px solid #e2e8f0; background:#f8fafc; color:#334155; font-size:11px; font-weight:600; cursor:pointer;">${it.name}${arrow}</button>`;
+      }).join('')}
+    `;
+  }
+
+  selectQuickSubZone(locName, isAllParent, btnEl, parentArea) {
+    document.querySelectorAll('.km-suburb-subpill').forEach(b => {
+      b.style.background = '#f8fafc';
+      b.style.color = '#334155';
+      b.style.borderColor = '#e2e8f0';
+      b.classList.remove('active');
+    });
+    if (btnEl) {
+      btnEl.style.background = '#006818';
+      btnEl.style.color = '#ffffff';
+      btnEl.style.borderColor = '#006818';
+      btnEl.classList.add('active');
+    }
+
+    this.selectedSuburb = locName;
+    const headerLocLabel = document.getElementById('header-location-label');
+    if (headerLocLabel) headerLocLabel.textContent = locName || 'All Kenya';
+
+    // If this sub-area itself has deeper subZones, drill down into them
+    if (!isAllParent && parentArea) {
+      const kca = window.KENYA_COUNTY_AREAS || {};
+      const norm = locName.toLowerCase().trim();
+      for (const cKey of Object.keys(kca)) {
+        if (cKey === 'all' || !kca[cKey] || !Array.isArray(kca[cKey].areas)) continue;
+        const deeper = kca[cKey].areas.find(a =>
+          ((a.name || '').toLowerCase() === norm || (a.val || '').toLowerCase() === norm) &&
+          Array.isArray(a.subZones) && a.subZones.length > 0
+        );
+        if (deeper) {
+          this._renderMajorTownSubZones(locName, parentArea);
+          break;
+        }
+      }
+    }
 
     this.currentPage = 1;
     this.applyFilters();
@@ -584,7 +717,7 @@ class NairobiRentalsApp {
     // Populate Counties / Corridors for Properties
     const corridorSelect = document.getElementById('filter-corridor');
     if (corridorSelect) {
-      corridorSelect.innerHTML = `<option value="all">Nairobi & Environs</option>` +
+      corridorSelect.innerHTML = `<option value="all">All Kenya</option>` +
         regions.map(r => `<option value="${r.corridorId}">${r.corridorName} (${r.county})</option>`).join('');
       
       corridorSelect.addEventListener('change', (e) => {
@@ -1307,7 +1440,7 @@ class NairobiRentalsApp {
 
     const locTextEl = document.querySelector('.results-location-text');
     if (locTextEl) {
-      const locName = this.selectedSuburb || 'Nairobi & Environs';
+      const locName = this.selectedSuburb || (this.selectedLocation && this.selectedLocation.name) || (this.activeCounty && this.activeCounty !== 'all' ? this.activeCounty : '') || 'Kenya';
       const cat = (this.activeCategory || 'All').toLowerCase();
 
       if (this.currentFilterMode === 'services') {
@@ -1340,13 +1473,19 @@ class NairobiRentalsApp {
 
   resetFilters() {
     this.activeSuburb = 'all';
+    this.selectedSuburb = '';
+    this.selectedLocation = null;
+    this.activeCounty = 'all';
+    this.activeCorridor = 'all';
     this.activeServiceCorridor = 'all';
     this.activeServiceSuburb = 'all';
+    this.activeVerificationFilter = 'all';
     this.searchQuery = '';
     this.minPrice = 0;
     this.maxPrice = 200000;
     this.showOnlyFavorites = false;
     this.sortBy = 'newest';
+    this.currentPage = 1;
     this.selectedSuburbs = new Set();
 
     Object.keys(this.filters).forEach(k => { this.filters[k] = false; });
@@ -1354,6 +1493,16 @@ class NairobiRentalsApp {
     // Reset UI elements
     const searchInput = document.getElementById('header-search-input');
     if (searchInput) searchInput.value = '';
+    const locSearchInput = document.getElementById('location-search-input');
+    if (locSearchInput) locSearchInput.value = '';
+    const headerLocLabel = document.getElementById('header-location-label');
+    if (headerLocLabel) headerLocLabel.textContent = 'All Kenya';
+    const countySelect = document.getElementById('filter-county');
+    if (countySelect) countySelect.value = 'all';
+    const subcountySelect = document.getElementById('filter-subcounty');
+    if (subcountySelect) subcountySelect.innerHTML = '<option value="all">All Sub-counties</option>';
+    const deskCountySelect = document.getElementById('km-desk-county-select');
+    if (deskCountySelect) deskCountySelect.value = '';
     const corridorSelect = document.getElementById('filter-corridor');
     if (corridorSelect) corridorSelect.value = 'all';
     const serviceCorridorSelect = document.getElementById('filter-service-corridor');
@@ -1364,6 +1513,28 @@ class NairobiRentalsApp {
     if (priceMaxInput) priceMaxInput.value = 200000;
     const priceMinInput = document.getElementById('price-min-input');
     if (priceMinInput) priceMinInput.value = 0;
+
+    const bText = document.getElementById('km-desk-breadcrumb-text');
+    if (bText) bText.textContent = 'All Kenya › All Counties';
+    const areasBar = document.getElementById('km-desk-county-areas-bar');
+    if (areasBar) areasBar.innerHTML = '';
+    const subWrapper = document.getElementById('km-desk-subzones-wrapper');
+    if (subWrapper) subWrapper.style.display = 'none';
+    const subBar = document.getElementById('km-desk-subzones-bar');
+    if (subBar) subBar.innerHTML = '';
+    const majorSubzones = document.getElementById('km-major-towns-subzones');
+    if (majorSubzones) { majorSubzones.style.display = 'none'; majorSubzones.innerHTML = ''; }
+
+    document.querySelectorAll('.km-suburb-pill').forEach(pill => {
+      pill.classList.toggle('active', pill.textContent.trim().toLowerCase().includes('all'));
+    });
+    document.querySelectorAll('.km-hub-btn').forEach(b => {
+      const isAll = (b.getAttribute('onclick') || '').includes("'all'");
+      b.classList.toggle('active', isAll);
+      b.style.background = isAll ? '#006818' : '#f8fafc';
+      b.style.color = isAll ? '#ffffff' : '#334155';
+      b.style.borderColor = isAll ? '#006818' : '#e2e8f0';
+    });
 
     document.querySelectorAll('.sidebar-filters input[type="checkbox"]').forEach(c => { c.checked = false; });
 
@@ -1703,7 +1874,9 @@ class NairobiRentalsApp {
     bar.innerHTML = '<div style="width:100%; font-size:10px; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:2px;">Top ' + (matchedKey ? kca[matchedKey].name : countyValue) + ' Areas:</div>' +
       areas.map(a => {
         const aVal = a.val || a.name;
-        return '<button type="button" class="km-desk-area-chip" onclick="app.selectDesktopArea(\'' + aVal.replace(/'/g, "\\'") + '\', this)" style="padding:3px 9px; font-size:11px; font-weight:600; border-radius:14px; border:1px solid #e2e8f0; background:#f8fafc; color:#334155; cursor:pointer; transition:all 0.15s ease;">' + a.name + '</button>';
+        const hasSub = Array.isArray(a.subZones) && a.subZones.length > 0;
+        const arrow = hasSub ? ' <i class="fas fa-chevron-right" style="font-size:9px; opacity:0.65; margin-left:2px;"></i>' : '';
+        return '<button type="button" class="km-desk-area-chip" onclick="app.selectDesktopArea(\'' + aVal.replace(/'/g, "\\'") + '\', this)" style="padding:3px 9px; font-size:11px; font-weight:600; border-radius:14px; border:1px solid #e2e8f0; background:#f8fafc; color:#334155; cursor:pointer; transition:all 0.15s ease;">' + a.name + arrow + '</button>';
       }).join('');
   }
 
@@ -2515,8 +2688,11 @@ class NairobiRentalsApp {
         if (rankA !== rankB) return rankA - rankB;
         return (a.rentKes ?? 0) - (b.rentKes ?? 0);
       });
+    } else if (this.sortBy === 'newest') {
+      // Newest First: strictly sort by newest uploaded timestamp descending
+      result.sort((a, b) => parseItemTime(b) - parseItemTime(a));
     } else {
-      // Default / 'newest' / 'featured':
+      // Default / 'featured':
       // 1. Boosted / Featured ads appear first
       // 2. All categories sorted by newest uploaded timestamp descending
       result.sort((a, b) => {
@@ -2782,50 +2958,72 @@ class NairobiRentalsApp {
     if (!paginationEl) return;
 
     const totalCount = this.filteredProperties ? this.filteredProperties.length : 0;
-    const totalPages = Math.ceil(totalCount / this.pageSize);
+    const totalPages = Math.max(1, Math.ceil(totalCount / this.pageSize));
+    if (this.currentPage > totalPages) this.currentPage = totalPages;
+    if (this.currentPage < 1) this.currentPage = 1;
+
+    const session = window.kejaAuth && typeof window.kejaAuth.getSession === 'function' ? window.kejaAuth.getSession() : null;
+    const isAdmin = Boolean(session && (session.isAdmin || session.is_admin || session.role === 'admin' || session.id === 'usr-admin-01'));
+
     const startItem = totalCount === 0 ? 0 : (this.currentPage - 1) * this.pageSize + 1;
     const endItem = Math.min(this.currentPage * this.pageSize, totalCount);
 
     if (totalPages <= 1) {
-      paginationEl.innerHTML = `
+      paginationEl.innerHTML = isAdmin ? `
         <div class="pagination-showing-text" style="text-align: center; margin: 16px 0; font-weight: 600; color: #64748b;">
           Showing all ${totalCount} properties
         </div>
-      `;
+      ` : '';
       return;
     }
 
-    let buttonsHtml = '';
-    const maxButtons = Math.min(totalPages, 5);
-    for (let p = 1; p <= maxButtons; p++) {
-      buttonsHtml += `<button class="btn-page ${this.currentPage === p ? 'active' : ''}" onclick="app.goToPage(${p})">${p}</button>`;
-    }
-    if (totalPages > maxButtons) {
-      buttonsHtml += `<span class="pagination-ellipsis">...</span>`;
-      buttonsHtml += `<button class="btn-page ${this.currentPage === totalPages ? 'active' : ''}" onclick="app.goToPage(${totalPages})">${totalPages}</button>`;
+    // Standard sliding-window pagination (like Airbnb / Booking.com): 1 ... [p-1] [p] [p+1] ... N
+    const pages = [];
+    const cur = this.currentPage;
+    if (totalPages <= 7) {
+      for (let p = 1; p <= totalPages; p++) pages.push(p);
+    } else {
+      pages.push(1);
+      if (cur > 3) pages.push('...');
+      const startWin = Math.max(2, cur - 1);
+      const endWin = Math.min(totalPages - 1, cur + 1);
+      for (let p = startWin; p <= endWin; p++) pages.push(p);
+      if (cur < totalPages - 2) pages.push('...');
+      pages.push(totalPages);
     }
 
-    let navHtml = `
+    const buttonsHtml = pages.map(p => {
+      if (p === '...') {
+        return `<span class="pagination-ellipsis">...</span>`;
+      }
+      return `<button type="button" class="btn-page ${cur === p ? 'active' : ''}" onclick="app.goToPage(${p})">${p}</button>`;
+    }).join('');
+
+    const showingText = isAdmin
+      ? `<div class="pagination-showing-text">Showing ${startItem} - ${endItem} of ${totalCount} properties</div>`
+      : `<div class="pagination-showing-text" style="font-size:0.82rem; color:#64748b; font-weight:600; margin-top:8px;">Page ${cur} of ${totalPages}</div>`;
+
+    paginationEl.innerHTML = `
       <div class="pagination-controls">
-        <button class="btn-page-nav" onclick="app.goToPage(${Math.max(1, this.currentPage - 1)})" ${this.currentPage === 1 ? 'disabled' : ''}>
+        <button type="button" class="btn-page-nav" onclick="app.goToPage(${Math.max(1, cur - 1)})" ${cur === 1 ? 'disabled' : ''}>
           <i class="fas fa-chevron-left"></i>
         </button>
         ${buttonsHtml}
-        <button class="btn-page-nav" onclick="app.goToPage(${Math.min(totalPages, this.currentPage + 1)})" ${this.currentPage >= totalPages ? 'disabled' : ''}>
+        <button type="button" class="btn-page-nav" onclick="app.goToPage(${Math.min(totalPages, cur + 1)})" ${cur >= totalPages ? 'disabled' : ''}>
           <i class="fas fa-chevron-right"></i>
         </button>
       </div>
-      <div class="pagination-showing-text">
-        Showing ${startItem} - ${endItem} of ${totalCount} properties
-      </div>
+      ${showingText}
     `;
-
-    paginationEl.innerHTML = navHtml;
   }
 
   goToPage(pageNumber) {
-    this.currentPage = pageNumber;
+    const totalCount = this.filteredProperties ? this.filteredProperties.length : 0;
+    const totalPages = Math.max(1, Math.ceil(totalCount / this.pageSize));
+    const targetPage = Math.max(1, Math.min(totalPages, parseInt(pageNumber, 10) || 1));
+    this.currentPage = targetPage;
     this.renderCardsGrid();
+    this.renderPagination();
     // Scroll to the property listings grid (not all the way to top)
     const listingsGrid = document.getElementById('property-grid');
     if (listingsGrid) {
@@ -2833,7 +3031,6 @@ class NairobiRentalsApp {
       const elementPosition = listingsGrid.getBoundingClientRect().top + window.pageYOffset;
       window.scrollTo({ top: elementPosition - offset, behavior: 'smooth' });
     } else {
-      // Fallback if grid not found
       window.scrollTo({ top: 300, behavior: 'smooth' });
     }
   }
@@ -3879,13 +4076,13 @@ class NairobiRentalsApp {
         kspEstateDisplay.classList.remove('placeholder');
       }
     } else {
-      if (headerLocLabel) headerLocLabel.textContent = 'Nairobi & Environs';
-      if (mobileLocDisplay) mobileLocDisplay.textContent = 'Nairobi & Environs';
+      if (headerLocLabel) headerLocLabel.textContent = 'All Kenya';
+      if (mobileLocDisplay) mobileLocDisplay.textContent = 'All Kenya';
       if (mobileSuburbDisplay) {
         mobileSuburbDisplay.textContent = 'Search estate or suburb...';
         mobileSuburbDisplay.classList.add('m-f-placeholder');
       }
-      if (kspLocationDisplay) kspLocationDisplay.textContent = 'Nairobi & Environs';
+      if (kspLocationDisplay) kspLocationDisplay.textContent = 'All Kenya';
       if (kspEstateDisplay) {
         kspEstateDisplay.textContent = 'Search estate or neighbourhood...';
         kspEstateDisplay.classList.add('placeholder');
@@ -5572,25 +5769,51 @@ class NairobiRentalsApp {
         `;
       }
 
+      // Income-Based Affordable Rental Range Banner
+      if (data.affordableRange) {
+        html += `
+          <div style="margin-top: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 10px 12px; font-size: 0.8rem; color: #065f46;">
+            <div style="font-weight: 800;"><i class="fas fa-calculator"></i> Affordable Rent Range (for KSh ${Number(data.affordableRange.income).toLocaleString()} income):</div>
+            <div style="font-size: 0.95rem; font-weight: 900; color: #059669; margin-top: 2px;">KSh ${Number(data.affordableRange.min).toLocaleString()} – KSh ${Number(data.affordableRange.max).toLocaleString()} / mo <span style="font-weight:600; font-size:0.74rem; color:#047857;">(25%–33% rule)</span></div>
+          </div>
+        `;
+      }
+
       // Matched Property Cards
       if (Array.isArray(data.matchedProperties) && data.matchedProperties.length > 0) {
         html += `
           <div style="margin-top: 12px; border-top: 1px solid #e2e8f0; padding-top: 10px;">
             <div style="font-size: 0.82rem; font-weight: 800; color: #008726; margin-bottom: 8px;">
-              <i class="fas fa-check-circle"></i> Top Active Matches in Platform Inventory:
+              <i class="fas fa-check-circle"></i> Top Ranked Smart Matches:
             </div>
             <div style="display: flex; flex-direction: column; gap: 8px;">
               ${data.matchedProperties.map(p => `
-                <div style="display: flex; align-items: center; gap: 10px; padding: 10px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
-                  <img src="${p.photo}" alt="${p.title}" style="width: 60px; height: 60px; border-radius: 8px; object-fit: cover; flex-shrink: 0;" onerror="this.src='/icons/icon-192.png'">
-                  <div style="flex: 1; min-width: 0;">
-                    <div style="font-size: 0.82rem; font-weight: 800; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${this.escapeHtml(p.title)}</div>
-                    <div style="font-size: 0.84rem; font-weight: 900; color: #008726; margin: 1px 0;">KSh ${Number(p.rentKes).toLocaleString()} <span style="font-size: 0.7rem; color: #64748b; font-weight: 600;">/ mo</span></div>
-                    <div style="font-size: 0.72rem; color: #64748b;">${this.escapeHtml(p.estateSuburb)}, ${this.escapeHtml(p.county)} &bull; ${p.bedrooms} Bed</div>
+                <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+                  <div style="display: flex; align-items: center; gap: 10px;">
+                    <img src="${p.photo}" alt="${p.title}" style="width: 60px; height: 60px; border-radius: 8px; object-fit: cover; flex-shrink: 0;" onerror="this.src='/icons/icon-192.png'">
+                    <div style="flex: 1; min-width: 0;">
+                      <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                        <div style="font-size: 0.82rem; font-weight: 800; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${this.escapeHtml(p.title)}</div>
+                        ${p.matchScore ? `<span style="background:#dcfce7; color:#15803d; font-size:0.68rem; font-weight:800; padding:2px 7px; border-radius:999px; white-space:nowrap;">${p.matchScore}% Match</span>` : ''}
+                      </div>
+                      <div style="font-size: 0.84rem; font-weight: 900; color: #008726; margin: 1px 0;">KSh ${Number(p.rentKes || p.rent_kes || p.price || p.price_kes || p.monthly_rent || 0).toLocaleString()} <span style="font-size: 0.7rem; color: #64748b; font-weight: 600;">/ mo</span></div>
+                      <div style="font-size: 0.72rem; color: #64748b;">${this.escapeHtml(p.estateSuburb)}, ${this.escapeHtml(p.county)} &bull; ${p.bedrooms} Bed</div>
+                    </div>
                   </div>
-                  <button type="button" onclick="app.closeModal('modal-smart-hunt-ai'); app.openPropertyDetail && app.openPropertyDetail('${p.id}');" style="padding: 6px 10px; background: #0f172a; color: white; border: none; border-radius: 6px; font-size: 0.72rem; font-weight: 800; cursor: pointer; white-space: nowrap;">
-                    View &rarr;
-                  </button>
+                  ${(Array.isArray(p.reasons) && p.reasons.length) || (Array.isArray(p.missingRequirements) && p.missingRequirements.length) ? `
+                    <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                      ${(p.reasons || []).map(r => `<span style="background:#f0fdf4; color:#166534; border:1px solid #bbf7d0; font-size:0.68rem; font-weight:700; padding:2px 6px; border-radius:6px;">✓ ${this.escapeHtml(r)}</span>`).join('')}
+                      ${(p.missingRequirements || []).map(m => `<span style="background:#fffbeb; color:#b45309; border:1px solid #fde68a; font-size:0.68rem; font-weight:700; padding:2px 6px; border-radius:6px;">⚠ ${this.escapeHtml(m)}</span>`).join('')}
+                    </div>
+                  ` : ''}
+                  <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                    <button type="button" onclick="app.closeModal('modal-smart-hunt-ai'); app.requestViewing && app.requestViewing('${p.id}', 'walkin');" style="padding: 6px 10px; background: #006818; color: white; border: none; border-radius: 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                      <i class="fas fa-calendar-check"></i> Request Viewing
+                    </button>
+                    <button type="button" onclick="app.closeModal('modal-smart-hunt-ai'); app.openPropertyDetail && app.openPropertyDetail('${p.id}');" style="padding: 6px 10px; background: #0f172a; color: white; border: none; border-radius: 6px; font-size: 0.72rem; font-weight: 800; cursor: pointer; white-space: nowrap;">
+                      View &rarr;
+                    </button>
+                  </div>
                 </div>
               `).join('')}
             </div>
@@ -6141,7 +6364,11 @@ class NairobiRentalsApp {
           </div>
         `;
       } else {
-        propsList.innerHTML = properties.map(p => `
+        propsList.innerHTML = properties.map(p => {
+          const propId = p.property_id || p.id || '';
+          const gpsText = p.gps || p.gps_location || (p.lat && p.lng ? `${p.lat}, ${p.lng}` : 'Exact GPS Pin');
+          const landlordPhone = p.landlord_phone || p.landlordPhone || p.contact_phone || 'Verified Landlord';
+          return `
           <div style="display: flex; gap: 14px; background: #ffffff; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 14px; align-items: center; flex-wrap: wrap;">
             <div style="flex: 1; min-width: 220px;">
               <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
@@ -6153,14 +6380,25 @@ class NairobiRentalsApp {
               <h4 style="margin: 0 0 4px 0; font-size: 1rem; font-weight: 800; color: #0f172a;">${p.property_title || p.title || 'Verified Rental'}</h4>
               <div style="font-size: 0.82rem; color: #64748b;">📍 ${p.property_location || p.location || locsStr} · ${p.property_bedrooms ? p.property_bedrooms + ' Bed' : ''}</div>
               ${p.admin_note ? `<div style="font-size: 0.78rem; color: #334155; margin-top: 6px; background: #f8fafc; padding: 6px 10px; border-radius: 6px; border-left: 3px solid #059669;"><strong>Agent Note:</strong> ${p.admin_note}</div>` : ''}
+              <div class="hunt-gated-details ${isPendingPayment ? 'hidden-details' : 'unlocked-details'}" data-property-id="${propId}" style="margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: ${isPendingPayment ? '#f1f5f9' : '#ecfdf5'}; border: 1px solid ${isPendingPayment ? '#cbd5e1' : '#a7f3d0'}; font-size: 0.8rem;">
+                ${isPendingPayment
+                  ? `<div style="color:#475569; font-weight:700;"><i class="fas fa-lock" style="color:#d97706;"></i> Exact GPS & Landlord Number Locked</div>
+                     <div style="color:#64748b; font-size:0.75rem; margin-top:2px;">Pay KSh 2,000 viewing fee to unlock exact GPS pin & landlord contact.</div>`
+                  : `<div style="color:#065f46; font-weight:700;"><i class="fas fa-map-marker-alt"></i> GPS: ${gpsText}</div>
+                     <div style="color:#065f46; font-weight:700; margin-top:2px;"><i class="fas fa-phone"></i> Landlord: ${landlordPhone}</div>`
+                }
+              </div>
             </div>
             <div style="text-align: right;">
               <div style="font-size: 1.15rem; font-weight: 900; color: #059669;">KSh ${Number(p.property_price || p.rent_kes || p.price || 0).toLocaleString('en-KE')}</div>
               <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 8px;">per month</div>
-              ${(p.property_id || p.id) ? `<button type="button" class="btn-primary" onclick="app.openPropertyDetail('${p.property_id || p.id}')" style="background:#0f172a; padding:6px 14px; font-size:0.8rem; font-weight:700; border-radius:6px; border:none; color:white; cursor:pointer;">View Listing</button>` : ''}
+              ${isPendingPayment
+                ? `<button type="button" class="btn-primary" onclick="window.monetizationEngine && window.monetizationEngine.openMpesaCheckout('3_day_hunt', '3-Day House Hunt Viewing Unlock', 2000, '${propId}', null, true)" style="background:#059669; padding:6px 14px; font-size:0.8rem; font-weight:700; border-radius:6px; border:none; color:white; cursor:pointer;"><i class="fas fa-lock-open"></i> Pay KSh 2,000 to Unlock</button>`
+                : (propId ? `<button type="button" class="btn-primary" onclick="app.openPropertyDetail('${propId}')" style="background:#0f172a; padding:6px 14px; font-size:0.8rem; font-weight:700; border-radius:6px; border:none; color:white; cursor:pointer;">View Listing</button>` : '')
+              }
             </div>
-          </div>
-        `).join('');
+          </div>`;
+        }).join('');
       }
     }
 
@@ -6327,20 +6565,8 @@ window.app = new NairobiRentalsApp();
 var app = window.app;
 
 function installPWAInstantly() {
-  if (window.deferredPWAPrompt) {
-    window.deferredPWAPrompt.prompt();
-    window.deferredPWAPrompt.userChoice.then((choice) => {
-      if (choice.outcome === 'accepted') {
-        if (window.app && window.app.showToast) window.app.showToast('App installation started!', 'success');
-      }
-      window.deferredPWAPrompt = null;
-    });
-  } else {
-    if (window.app && window.app.showToast) {
-      window.app.showToast('To install: Tap browser menu and select "Add to Home Screen".', 'info');
-    } else {
-      alert('To install: Tap browser menu and select "Add to Home Screen".');
-    }
+  if (typeof window.kejaTriggerPWAInstall === 'function') {
+    window.kejaTriggerPWAInstall(false);
   }
 }
 window.installPWAInstantly = installPWAInstantly;
@@ -6898,3 +7124,10 @@ KejaApp.prototype.openHuntTrackerModal = function(huntId) {
     this.openModal('modal-hunt-tracker');
   }
 };
+
+// Refresh 3-Day House Hunt tracker when payment succeeds
+window.addEventListener('huntPaymentSuccess', function() {
+  if (window.app && window.app._currentActiveHuntId && typeof window.app.openHuntTracker === 'function') {
+    window.app.openHuntTracker(window.app._currentActiveHuntId);
+  }
+});

@@ -14,6 +14,22 @@ const kejaAuth = (() => {
 
   // API Base URL (same-origin relative path for all domains)
   const API_BASE = window.location.hostname === 'localhost' ? 'http://localhost:3001' : '';
+  // Configurable delay for the PWA install prompt (ms)
+  function trackBanner(eventName) {
+  if (typeof window.gtag === 'function') {
+    window.gtag('event', eventName, { method: 'post_auth' });
+  }
+  if (typeof window.app?.trackEvent === 'function') {
+    window.app.trackEvent(eventName, { method: 'post_auth' });
+  }
+}
+  if (typeof window.gtag === 'function') {
+    window.gtag('event', eventName, { method: 'post_auth' });
+  }
+  if (typeof window.app?.trackEvent === 'function') {
+    window.app.trackEvent(eventName, { method: 'post_auth' });
+  }
+}
   
   console.log('[AUTH] API_BASE set to:', API_BASE);
   
@@ -85,7 +101,7 @@ const kejaAuth = (() => {
     }
   }
 
-  function saveSession(user, token) {
+  function saveSession(user, token, isFreshAuth) {
     if (token) localStorage.setItem('keja_token', token);
     if (user) {
       if (user.role === 'admin' || user.id === 'usr-admin-01' || (user.email && user.email.toLowerCase() === 'admin@kejamarket.co.ke')) {
@@ -97,6 +113,121 @@ const kejaAuth = (() => {
     // Update post button visibility when session changes
     if (window.app && typeof window.app.updatePostButtonsVisibility === 'function') {
       window.app.updatePostButtonsVisibility();
+    }
+    if (isFreshAuth) {
+      subscribeToPush();
+    }
+    // Configurable delay for the PWA install prompt (ms)
+function trackBanner(eventName) {
+  if (typeof window.gtag === 'function') {
+    window.gtag('event', eventName, { method: 'post_auth' });
+  }
+  if (typeof window.app?.trackEvent === 'function') {
+    window.app.trackEvent(eventName, { method: 'post_auth' });
+  }
+}
+  if (typeof window.gtag === 'function') {
+    window.gtag('event', eventName, { method: 'post_auth' });
+  }
+  if (typeof window.app?.trackEvent === 'function') {
+    window.app.trackEvent(eventName, { method: 'post_auth' });
+  }
+}
+
+    if (isFreshAuth) {
+      try {
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (!isStandalone && !localStorage.getItem('km_install_dismissed') && typeof window.kejaTriggerPWAInstall === 'function') {
+          setTimeout(() => {
+    
+
+          }, PWA_INSTALL_DELAY_MS);
+  
+          // Fire analytics event (if analytics function exists)
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', 'pwa_install_prompt_shown', { method: 'post_auth' });
+          }
+          if (typeof window.app?.trackEvent === 'function') {
+            window.app.trackEvent('pwa_install_prompt_shown', { method: 'post_auth' });
+          }
+        }, 450);
+          // Android promotion – show download banner when on Android and PWA not installable
+          if (/Android/.test(navigator.userAgent) && !isStandalone && !localStorage.getItem('km_install_dismissed')) {
+            if (!document.getElementById('km-android-download-banner')) {
+              const banner = document.createElement('div');
+              banner.id = 'km-android-download-banner';
+              banner.setAttribute('role', 'dialog');
+              banner.setAttribute('aria-label', 'Download Android app');
+              banner.style.position = 'fixed';
+              banner.style.bottom = '0';
+              banner.style.left = '0';
+              banner.style.right = '0';
+              banner.style.background = '#e0f7ff';
+              banner.style.color = '#333';
+              banner.style.padding = '12px';
+              banner.style.boxShadow = '0 -2px 6px rgba(0,0,0,0.15)';
+              banner.style.zIndex = '10000';
+              banner.style.display = 'flex';
+              banner.style.justifyContent = 'space-between';
+              banner.style.alignItems = 'center';
+              banner.innerHTML = `<span>Download the native KejaMarket app from Google Play.</span><a href="https://play.google.com/store/apps/details?id=com.kejamarket.app" target="_blank" style="color:#0066c0;font-weight:bold;margin-right:8px;">Get it</a><button id='km-android-close' style='background:none;border:none;color:#0066c0;font-weight:bold;cursor:pointer;'>Dismiss</button>`;
+              document.body.appendChild(banner);
+                // Fire analytics for Android promotion banner
+                if (typeof window.gtag === 'function') {
+                  window.gtag('event', 'ios_promotion_banner_shown', { method: 'post_auth' });
+                }
+                if (typeof window.app?.trackEvent === 'function') {
+                  window.app.trackEvent('ios_promotion_banner_shown', { method: 'post_auth' });
+                }
+              document.getElementById('km-android-close').addEventListener('click', () => {
+                banner.remove();
+                localStorage.setItem('km_install_dismissed', '1');
+              });
+            }
+          }
+          if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !window.navigator.standalone) {
+            // Create a simple banner if not already present
+            if (!document.getElementById('km-ios-install-banner')) {
+              const banner = document.createElement('div');
+              banner.setAttribute('role', 'dialog');
+              banner.setAttribute('aria-label', 'Install KejaMarket on iOS');
+              banner.style.position = 'fixed';
+              banner.style.bottom = '0';
+              banner.style.left = '0';
+              banner.style.right = '0';
+              banner.style.background = '#fff8e1';
+              banner.style.color = '#333';
+              banner.style.padding = '12px';
+              banner.style.boxShadow = '0 -2px 6px rgba(0,0,0,0.15)';
+              banner.style.zIndex = '10000';
+              banner.style.display = 'flex';
+              banner.style.justifyContent = 'space-between';
+              banner.style.alignItems = 'center';
+              banner.innerHTML = `<span>Tap the <strong>Share</strong> button and then “Add to Home Screen” to install KejaMarket.</span><button id='km-ios-install-close' style='background:none;border:none;color:#0066c0;font-weight:bold;cursor:pointer;'>Dismiss</button>`;
+              document.body.appendChild(banner);
+                // Fire analytics for Android promotion banner
+                if (typeof window.gtag === 'function') {
+                  window.gtag('event', 'ios_promotion_banner_shown', { method: 'post_auth' });
+                }
+                if (typeof window.app?.trackEvent === 'function') {
+                  window.app.trackEvent('ios_promotion_banner_shown', { method: 'post_auth' });
+                }
+              document.getElementById('km-ios-install-close').addEventListener('click', () => {
+                banner.remove();
+                localStorage.setItem('km_install_dismissed', '1');
+                // Persist dismissal server‑side
+                if (window.fetch) {
+                  fetch('/api/pwa-dismiss', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ platform: 'ios' })
+                  }).catch(() => {});
+                }
+              });
+            }
+          }
+        }
+      } catch (e) {}
     }
   }
 
@@ -419,7 +550,7 @@ const kejaAuth = (() => {
       if (data.success && data.user && data.token) {
         console.log('[AUTH] Sign up successful, saving session');
         
-        saveSession(data.user, data.token);
+        saveSession(data.user, data.token, true);
         updateHeaderUI(data.user);
         
         console.log('[AUTH] Attempting to close modal after signup');
@@ -627,7 +758,7 @@ const kejaAuth = (() => {
         if (data.user.role === 'admin' || data.user.id === 'usr-admin-01') {
           data.user.isAdmin = true;
         }
-        saveSession(data.user, data.token);
+        saveSession(data.user, data.token, true);
         updateHeaderUI(data.user);
         showLoggedInPanel(data.user);
         if (window.app) {
@@ -721,44 +852,6 @@ const kejaAuth = (() => {
       console.log('[AUTH] Making fetch request to login endpoint');
       console.log('[AUTH] API_BASE:', API_BASE);
       
-      // Temporary test for modal functionality - remove this after testing
-      if (identifier === 'test@test.com' && password === 'test123') {
-        console.log('[AUTH] Using test credentials, simulating successful login');
-        const mockData = {
-          success: true,
-          user: { id: 'test-user', name: 'Test User', email: 'test@test.com', role: 'tenant' },
-          token: 'test-token'
-        };
-        
-        saveSession(mockData.user, mockData.token);
-        updateHeaderUI(mockData.user);
-
-        console.log('[AUTH] Attempting to close modal (test mode)');
-        
-        const closeFn = (typeof window.app?.closeModal === 'function')
-          ? (id) => {
-              console.log('[AUTH] Using app.closeModal for:', id);
-              window.app.closeModal(id);
-            }
-          : (id) => { 
-                console.log('[AUTH] Fallback modal close for:', id);
-                const el = document.getElementById(id); 
-                if (el) { 
-                  el.classList.remove('open'); 
-                  el.style.setProperty('display', 'none', 'important');
-                  console.log('[AUTH] Modal closed successfully via fallback'); 
-                } else {
-                  console.log('[AUTH] Modal element not found:', id);
-                }
-              };
-        
-        closeFn('modal-auth');
-        console.log('[AUTH] Test login completed - modal should be closed');
-        notify('Test login successful! Modal should close now.', 'success');
-        return;
-      }
-      // End temporary test code
-      
       const res = await fetch(`${API_BASE}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -790,7 +883,7 @@ const kejaAuth = (() => {
         if (data.user.role === 'admin' || data.user.id === 'usr-admin-01') {
           data.user.isAdmin = true;
         }
-        saveSession(data.user, data.token);
+        saveSession(data.user, data.token, true);
         updateHeaderUI(data.user);
 
         console.log('[AUTH] Attempting to close modal');
@@ -815,7 +908,10 @@ const kejaAuth = (() => {
         // Admin redirect: go straight to admin dashboard
         if (data.user.role === 'admin' || data.user.isAdmin || data.user.id === 'usr-admin-01') {
           notify(`Welcome, ${data.user.name}! Redirecting to Admin Dashboard...`, 'success');
-          setTimeout(() => { window.location.href = '/admin-dashboard'; }, 600);
+          setTimeout(() => {
+    
+
+          }, PWA_INSTALL_DELAY_MS); window.location.href = '/admin-dashboard'; }, 600);
           return;
         }
 
@@ -892,7 +988,7 @@ const kejaAuth = (() => {
     window.dispatchEvent(new CustomEvent('keja:auth:logout'));
     window.dispatchEvent(new CustomEvent('auth-changed', { detail: { user: null } }));
     
-    // Reset hash and force clean reload to homepage as unsigned guest (Jiji/Jumia standard)
+    // Reset hash and force clean reload to homepage as unsigned guest
     console.log('[AUTH] Clean sign out: replacing URL with homepage guest state...');
     try {
       if (window.history && window.history.replaceState) {
@@ -900,6 +996,9 @@ const kejaAuth = (() => {
       }
     } catch (_) {}
     setTimeout(() => {
+    
+
+          }, PWA_INSTALL_DELAY_MS);
       window.location.replace('/');
     }, 150);
   }
@@ -1200,6 +1299,9 @@ const kejaAuth = (() => {
 
     // AUTO-OPEN PORTAL / DASHBOARD after login
     setTimeout(() => {
+    
+
+          }, PWA_INSTALL_DELAY_MS);
       // Admin → redirect to Admin Dashboard page
       if (user.role === 'admin' || user.isAdmin || user.id === 'usr-admin-01') {
         window.location.href = '/admin-dashboard';
@@ -1258,6 +1360,9 @@ const kejaAuth = (() => {
       window.app.applyFilters();
     }
     setTimeout(() => {
+    
+
+          }, PWA_INSTALL_DELAY_MS);
       if (window.mapController && typeof window.mapController.invalidateSize === 'function') {
         window.mapController.invalidateSize();
       }
@@ -1385,6 +1490,9 @@ const kejaAuth = (() => {
 
     // Close dropdown when clicking outside
     setTimeout(() => {
+    
+
+          }, PWA_INSTALL_DELAY_MS);
       document.addEventListener('click', closeDropdownOnClickOutside);
     }, 100);
   }
@@ -1494,7 +1602,7 @@ const kejaAuth = (() => {
         if (data.user.role === 'admin' || data.user.id === 'usr-admin-01') {
           data.user.isAdmin = true;
         }
-        saveSession(data.user, data.token);
+        saveSession(data.user, data.token, true);
         updateHeaderUI(data.user);
         showLoggedInPanel(data.user);
         if (window.app) {
