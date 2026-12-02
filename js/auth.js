@@ -896,7 +896,7 @@ function trackBanner(eventName) {
         // Admin redirect: go straight to admin dashboard
         if (data.user.role === 'admin' || data.user.isAdmin || data.user.id === 'usr-admin-01') {
           notify(`Welcome, ${data.user.name}! Redirecting to Admin Dashboard...`, 'success');
-          setTimeout(() => { window.location.href = '/admin-dashboard'; }, 600);
+          setTimeout(() => { window.location.href = '/admin-dashboard.html'; }, 600);
           return;
         }
 
@@ -1286,7 +1286,7 @@ function trackBanner(eventName) {
 
       // Admin → redirect to Admin Dashboard page
       if (user.role === 'admin' || user.isAdmin || user.id === 'usr-admin-01') {
-        window.location.href = '/admin-dashboard';
+        window.location.href = '/admin-dashboard.html';
         return;
       }
 
@@ -1429,7 +1429,7 @@ function trackBanner(eventName) {
         <!-- Profile Menu -->
         <div class="profile-menu">
           ${(session.role === 'admin' || session.isAdmin || session.id === 'usr-admin-01') ? `
-            <a href="/admin-dashboard" class="profile-menu-item profile-menu-admin">
+            <a href="/admin-dashboard.html" class="profile-menu-item profile-menu-admin">
               <i class="fas fa-shield-alt profile-menu-icon" style="color:#dc2626;"></i>
               <span>🔒 Admin Control Center</span>
             </a>
