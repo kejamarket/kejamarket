@@ -149,6 +149,10 @@ window.AdminOSExtensions = (function() {
               <span><i class="fas fa-balance-scale" style="color:#f59e0b; margin-right:8px;"></i> Disputes & Complaints Desk</span>
               <i class="fas fa-chevron-right" style="color:#cbd5e1;"></i>
             </button>
+            <button onclick="AdminOSExtensions.loadKejaMarket2Control()" style="display:flex; align-items:center; justify-content:space-between; padding:12px 14px; background:#f0fdf4; border:1px solid #86efac; border-radius:10px; font-weight:800; font-size:0.85rem; color:#065f46; cursor:pointer; text-align:left;">
+              <span><i class="fas fa-shield-check" style="color:#059669; margin-right:8px;"></i> KejaMarket 2.0 Trust &amp; Affiliates</span>
+              <i class="fas fa-chevron-right" style="color:#059669;"></i>
+            </button>
           </div>
         </div>
       </div>
@@ -1227,6 +1231,93 @@ window.AdminOSExtensions = (function() {
     }).catch(e => AdminCore.showToast(e.message, 'error'));
   }
 
+  async function loadKejaMarket2Control() {
+    const el = getContentArea();
+    if (!el) return;
+    el.innerHTML = '<div class="loading-state"><i class="fas fa-spinner fa-spin"></i> Loading KejaMarket 2.0 Trust, Availability &amp; Affiliate Controls...</div>';
+    try {
+      const [mRes, oRes] = await Promise.all([
+        fetch('/api/admin/kejamarket2-metrics', { headers: getAuthHeaders() }),
+        fetch('/api/admin/kejamarket2-overview', { headers: getAuthHeaders() })
+      ]);
+      const mData = await mRes.json();
+      const oData = await oRes.json();
+      const m = mData.metrics || {};
+
+      el.innerHTML = `
+        <div class="module-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h1 style="margin:0;"><i class="fas fa-shield-check" style="color:#059669;"></i> KejaMarket 2.0 Trust, Availability &amp; Affiliate Control</h1>
+            <p style="margin:4px 0 0;color:#64748b;font-size:0.88rem;">Manage 7-day availability checks, occupied reports, viewing accuracy feedback, land checks, and affiliate payouts.</p>
+          </div>
+          <button onclick="AdminOSExtensions.loadKejaMarket2Control()" class="btn-secondary" style="padding:8px 14px;font-size:0.85rem;"><i class="fas fa-sync-alt"></i> Refresh</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0;">
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;">
+            <div style="font-size:0.72rem;font-weight:800;color:#64748b;">VERIFIED ACTIVE</div>
+            <div style="font-size:1.5rem;font-weight:900;color:#059669;">${m.verifiedActivePct || 0}%</div>
+          </div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;">
+            <div style="font-size:0.72rem;font-weight:800;color:#64748b;">7-DAY FRESH</div>
+            <div style="font-size:1.5rem;font-weight:900;color:#0284c7;">${m.freshAvailabilityPct || 0}%</div>
+          </div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;">
+            <div style="font-size:0.72rem;font-weight:800;color:#64748b;">OCCUPIED REPORTS</div>
+            <div style="font-size:1.5rem;font-weight:900;color:#dc2626;">${m.occupiedReportsCount || 0}</div>
+          </div>
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;">
+            <div style="font-size:0.72rem;font-weight:800;color:#64748b;">TENANT PASSPORTS</div>
+            <div style="font-size:1.5rem;font-weight:900;color:#0f172a;">${m.tenantPassportsCount || 0}</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;">
+            <h3 style="margin:0 0 10px;font-size:0.95rem;">Occupied Reports (${(oData.occupiedReports || []).length})</h3>
+            ${(oData.occupiedReports || []).slice(0, 8).map(r => `
+              <div style="padding:8px 0;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.8rem;">
+                <div><strong>${escapeHtml(r.propertyId)}</strong><div style="color:#64748b;">${escapeHtml(r.reason)}</div></div>
+                <div style="display:flex;gap:4px;">
+                  <button onclick="AdminOSExtensions.adminForceVerify('${escapeHtml(r.propertyId)}','verify')" style="background:#dcfce7;color:#166534;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer;">Verify</button>
+                  <button onclick="AdminOSExtensions.adminForceVerify('${escapeHtml(r.propertyId)}','mark_taken')" style="background:#fee2e2;color:#991b1b;border:none;border-radius:6px;padding:4px 8px;font-weight:700;cursor:pointer;">Mark Taken</button>
+                </div>
+              </div>
+            `).join('') || '<div style="color:#64748b;font-size:0.82rem;">No occupied reports yet.</div>'}
+          </div>
+
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:16px;">
+            <h3 style="margin:0 0 10px;font-size:0.95rem;">Affiliates &amp; Land Check Requests</h3>
+            <div style="font-size:0.8rem;color:#334155;margin-bottom:8px;">Active Affiliates: <strong>${(oData.affiliates || []).length}</strong> &bull; Land Checks: <strong>${(oData.landCheckRequests || []).length}</strong></div>
+            ${(oData.affiliates || []).slice(0, 6).map(a => `
+              <div style="padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:0.8rem;display:flex;justify-content:space-between;">
+                <span><strong>${escapeHtml(a.code)}</strong> (${a.referralsCount || 0} refs)</span>
+                <span style="color:#059669;font-weight:800;">KSh ${Number(a.earnedKes || 0).toLocaleString()}</span>
+              </div>
+            `).join('') || '<div style="color:#64748b;font-size:0.82rem;">No affiliate activity yet.</div>'}
+          </div>
+        </div>
+      `;
+    } catch (err) {
+      el.innerHTML = `<div style="color:#dc2626;padding:20px;">Error loading KejaMarket 2.0 controls: ${err.message}</div>`;
+    }
+  }
+
+  async function adminForceVerify(propId, action) {
+    try {
+      const res = await fetch(`/api/admin/properties/${encodeURIComponent(propId)}/force-verify-availability`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ action })
+      });
+      const d = await res.json();
+      showToast(d.success ? `Property ${action === 'mark_taken' ? 'marked taken' : 'verified & refreshed'}.` : (d.message || 'Failed'), d.success ? 'success' : 'error');
+      if (d.success) loadKejaMarket2Control();
+    } catch (e) {
+      showToast('Error: ' + e.message, 'error');
+    }
+  }
+
   return {
     loadFraudCentre,
     openAiMatchModal,
@@ -1252,6 +1343,8 @@ window.AdminOSExtensions = (function() {
     attachAiMatch,
     openDispatchModal,
     openRefundRequestModal,
+    loadKejaMarket2Control,
+    adminForceVerify,
     escapeHtml
   };
 

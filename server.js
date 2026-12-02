@@ -12279,6 +12279,45 @@ app.post('/api/affiliates/track', optionalAuth, (req, res) => {
   }
 });
 
+// GET /api/admin/kejamarket2-overview — Full Admin Control over Occupied Reports, Viewing Match Reports, Land Checks & Affiliates
+app.get('/api/admin/kejamarket2-overview', requireAdmin, (req, res) => {
+  try {
+    res.json({
+      success: true,
+      occupiedReports: ((store.data && store.data.occupiedReports) || []).slice(-50).reverse(),
+      viewingMatchReports: ((store.data && store.data.viewingMatchReports) || []).slice(-50).reverse(),
+      landCheckRequests: ((store.data && store.data.landCheckRequests) || []).slice(-50).reverse(),
+      affiliates: Object.values((store.data && store.data.affiliates) || {})
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/admin/properties/:id/force-verify-availability — Admin override for 2-Level Verification & 7-Day Availability
+app.post('/api/admin/properties/:id/force-verify-availability', requireAdmin, (req, res) => {
+  try {
+    const { action = 'verify' } = req.body || {};
+    const prop = ((store.data && store.data.properties) || []).find(p => p.id === req.params.id);
+    if (!prop) return res.status(404).json({ success: false, message: 'Property not found.' });
+
+    if (action === 'mark_taken') {
+      prop.isTaken = true;
+      prop.availabilityNeedsCheck = true;
+    } else {
+      prop.isVerified = true;
+      prop.isApproved = true;
+      prop.isTaken = false;
+      prop.availabilityNeedsCheck = false;
+      prop.availabilityCheckedAt = new Date().toISOString();
+    }
+    if (typeof store.save === 'function') store.save();
+    res.json({ success: true, action, property: prop });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // POST /api/viewings/:id/verify-receipt — Confirm payment via receipt code
 app.post('/api/viewings/:id/verify-receipt', requireAuth, async (req, res) => {
   try {
