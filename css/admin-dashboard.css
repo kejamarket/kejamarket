@@ -2492,3 +2492,56 @@ body.admin-body,
   border-radius: 16px !important;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
 }
+
+/* =========================================================================
+   LIGHT SAAS SIDEBAR & SINGLE-LINE HEADER (MATCHING REFERENCE SCREENSHOTS)
+   ========================================================================= */
+.admin-sidebar {
+  background: #ffffff !important;
+  border-right: 1px solid #e2e8f0 !important;
+  color: #334155 !important;
+}
+
+.admin-sidebar .sidebar-header,
+.admin-sidebar .sidebar-brand {
+  color: #0f172a !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+}
+
+.admin-sidebar .nav-section-title,
+.admin-sidebar .sidebar-section-label {
+  color: #94a3b8 !important;
+  font-size: 11px !important;
+  letter-spacing: 0.06em !important;
+}
+
+.admin-sidebar .nav-item {
+  color: #475569 !important;
+  background: transparent !important;
+}
+
+.admin-sidebar .nav-item:hover {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+.admin-sidebar .nav-item.active {
+  background: #f0fdf4 !important;
+  color: #15803d !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
+}
+
+.admin-header {
+  flex-wrap: nowrap !important;
+  gap: 12px !important;
+}
+
+.admin-header * {
+  white-space: nowrap !important;
+}
+
+.admin-content .stat-card,
+.admin-content .kpi-card {
+  border-left: 1px solid #e2e8f0 !important;
+}
