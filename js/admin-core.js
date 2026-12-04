@@ -590,6 +590,16 @@ const AdminCore = (() => {
           if (window.AdminOSExtensions) await window.AdminOSExtensions.loadLiveOperations();
           else await loadDashboard();
           break;
+        case 'notifications-centre':
+          if (window.AdminOSExtensions && window.AdminOSExtensions.loadNotificationsCentre) {
+            await window.AdminOSExtensions.loadNotificationsCentre();
+          }
+          break;
+        case 'messages-centre':
+          if (window.AdminOSExtensions && window.AdminOSExtensions.loadMessagesCentre) {
+            await window.AdminOSExtensions.loadMessagesCentre();
+          }
+          break;
         case 'hunts-sla':
           if (window.AdminOSExtensions && typeof window.AdminOSExtensions.loadSmartHouseHunts === 'function') {
             await window.AdminOSExtensions.loadSmartHouseHunts();

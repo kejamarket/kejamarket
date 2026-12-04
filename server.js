@@ -12301,6 +12301,185 @@ app.get('/api/notifications/urgent', requireAuth, (req, res) => {
   }
 });
 
+// GET /api/admin/notifications-feed — Full Actionable Admin Notifications
+app.get('/api/admin/notifications-feed', requireAdmin, (req, res) => {
+  try {
+    const props = (store.data && Array.isArray(store.data.properties)) ? store.data.properties : [];
+    const users = (store.data && Array.isArray(store.data.users)) ? store.data.users : [];
+    const txs = (store.data && Array.isArray(store.data.transactions)) ? store.data.transactions : [];
+    const hunts = (store.data && Array.isArray(store.data.houseHunts)) ? store.data.houseHunts : [];
+    const viewings = (store.data && Array.isArray(store.data.viewingRequests)) ? store.data.viewingRequests : [];
+    const occ = (store.data && Array.isArray(store.data.occupiedReports)) ? store.data.occupiedReports : [];
+    const convs = Object.values((store.data && store.data.adminConversations) || {});
+
+    const feed = [];
+
+    props.filter(p => p.status === 'pending' || (!p.isApproved && !p.isArchived && !p.isRejected)).slice(0, 10).forEach(p => {
+      feed.push({
+        id: 'notif-prop-' + p.id,
+        category: 'action',
+        type: 'New property listing',
+        title: `Approve/Reject: ${p.title || 'New Listing'}`,
+        body: `Submitted in ${p.estateSuburb || p.county || 'Nairobi'} · KSh ${Number(p.rentKes || p.price || 0).toLocaleString()}`,
+        time: p.createdAt || new Date().toISOString(),
+        unread: true,
+        actionLabel: 'Review Listing',
+        targetModule: 'verification'
+      });
+    });
+
+    users.filter(u => (u.role === 'landlord' || u.role === 'agency') && !u.isVerified).slice(0, 5).forEach(u => {
+      feed.push({
+        id: 'notif-usr-' + u.id,
+        category: 'action',
+        type: 'New landlord / KYC',
+        title: `Verify Account: ${u.name || u.phone || 'Landlord'}`,
+        body: `${u.role} registration awaiting identity & KYC review.`,
+        time: u.createdAt || new Date().toISOString(),
+        unread: true,
+        actionLabel: 'Review Account',
+        targetModule: 'users'
+      });
+    });
+
+    txs.filter(t => t.status === 'FAILED').slice(0, 5).forEach(t => {
+      feed.push({
+        id: 'notif-tx-' + t.id,
+        category: 'action',
+        type: 'Failed M-Pesa payment',
+        title: `Failed Payment: KSh ${Number(t.amount || 0).toLocaleString()}`,
+        body: `${t.phone || 'Customer'} · ${t.itemName || 'M-Pesa Transaction'}`,
+        time: t.createdAt || new Date().toISOString(),
+        unread: true,
+        actionLabel: 'Investigate',
+        targetModule: 'finance'
+      });
+    });
+
+    occ.slice(-5).forEach(o => {
+      feed.push({
+        id: 'notif-occ-' + o.id,
+        category: 'action',
+        type: 'Fraud / Occupied report',
+        title: `Occupied Report: ${o.propertyId}`,
+        body: o.reason || 'Tenant flagged listing as occupied.',
+        time: o.createdAt,
+        unread: true,
+        actionLabel: 'Investigate',
+        targetModule: 'kejamarket2'
+      });
+    });
+
+    hunts.filter(h => h.status === 'REQUIREMENTS_REVIEW' || h.status === 'ACTIVE').slice(0, 5).forEach(h => {
+      feed.push({
+        id: 'notif-hunt-' + h.id,
+        category: 'action',
+        type: '3-Day House Hunt',
+        title: `House Hunt #${String(h.id).slice(-5).toUpperCase()}`,
+        body: `Budget KSh ${Number(h.budgetMax || 0).toLocaleString()} · Needs approval/scout`,
+        time: h.createdAt || new Date().toISOString(),
+        unread: true,
+        actionLabel: 'Open Hunts',
+        targetModule: 'house-hunts'
+      });
+    });
+
+    viewings.filter(v => v.status === 'pending').slice(0, 5).forEach(v => {
+      feed.push({
+        id: 'notif-view-' + v.id,
+        category: 'action',
+        type: 'New booking',
+        title: `Viewing Request: ${v.property_title || 'Property'}`,
+        body: `Requested for ${v.preferred_date || 'soon'}`,
+        time: v.created_at || new Date().toISOString(),
+        unread: true,
+        actionLabel: 'Review Booking',
+        targetModule: 'viewings'
+      });
+    });
+
+    convs.filter(c => c.unreadByAdmin).forEach(c => {
+      const last = (c.messages || [])[c.messages.length - 1] || {};
+      feed.push({
+        id: 'notif-msg-' + c.id,
+        category: 'message',
+        type: 'New customer message',
+        title: `Message from ${c.customerName || 'Customer'}`,
+        body: last.text || 'Customer sent a new inquiry.',
+        time: last.createdAt || c.updatedAt,
+        unread: true,
+        actionLabel: 'Open Message',
+        targetModule: 'messages-centre',
+        convId: c.id
+      });
+    });
+
+    feed.sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0));
+    res.json({ success: true, totalUnread: feed.length, notifications: feed });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// GET /api/admin/conversations — Super Admin Messaging Inbox
+app.get('/api/admin/conversations', requireAdmin, (req, res) => {
+  try {
+    if (!store.data.adminConversations) {
+      store.data.adminConversations = {
+        'conv-demo-1': {
+          id: 'conv-demo-1',
+          customerName: 'Wanjiku Mwangi',
+          customerPhone: '0712345678',
+          subject: '1-Bedroom in Kilimani under 35k',
+          status: 'open',
+          assignedTo: 'Super Admin',
+          unreadByAdmin: true,
+          readByCustomer: false,
+          updatedAt: new Date().toISOString(),
+          messages: [
+            { id: 'm1', sender: 'customer', senderName: 'Wanjiku Mwangi', text: 'Hi Admin, I sent a message about a rental property in Nairobi (Kilimani). Is it still available for viewing tomorrow?', createdAt: new Date(Date.now() - 1800000).toISOString() }
+          ]
+        }
+      };
+    }
+    const list = Object.values(store.data.adminConversations).sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+    const unreadCount = list.filter(c => c.unreadByAdmin).length;
+    res.json({ success: true, unreadCount, conversations: list });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// POST /api/admin/conversations/:id/reply — Super Admin replies, assigns, or resolves/archives
+app.post('/api/admin/conversations/:id/reply', requireAdmin, (req, res) => {
+  try {
+    if (!store.data.adminConversations) store.data.adminConversations = {};
+    const conv = store.data.adminConversations[req.params.id];
+    if (!conv) return res.status(404).json({ success: false, message: 'Conversation not found.' });
+
+    const { text, status, assignedTo } = req.body || {};
+    if (text && String(text).trim()) {
+      conv.messages.push({
+        id: 'm-' + Date.now(),
+        sender: 'admin',
+        senderName: req.user.name || 'Super Admin',
+        text: String(text).trim(),
+        createdAt: new Date().toISOString(),
+        readByCustomer: false
+      });
+      conv.unreadByAdmin = false;
+      conv.updatedAt = new Date().toISOString();
+    }
+    if (status) conv.status = status;
+    if (assignedTo !== undefined) conv.assignedTo = assignedTo;
+    if (typeof store.save === 'function') store.save();
+
+    res.json({ success: true, conversation: conv });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // POST /api/viewings/:id/verify-receipt — Confirm payment via receipt code
 app.post('/api/viewings/:id/verify-receipt', requireAuth, async (req, res) => {
   try {

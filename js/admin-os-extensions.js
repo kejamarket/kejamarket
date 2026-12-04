@@ -1318,6 +1318,286 @@ window.AdminOSExtensions = (function() {
     }
   }
 
+  // =========================================================================
+  // 14. INTERACTIVE NOTIFICATIONS & MESSAGING CENTRE
+  // =========================================================================
+  let _notifFilter = 'all';
+  let _msgFilter = 'all';
+  let _msgSearch = '';
+  let _selectedConvId = null;
+  let _cachedConvs = [];
+
+  async function loadNotificationsCentre() {
+    const area = getContentArea();
+    if (!area) return;
+    area.innerHTML = `<div class="p-8 text-center text-gray-500">Loading Notifications Centre...</div>`;
+
+    try {
+      const res = await fetch('/api/admin/notifications-feed', { headers: getAuthHeaders() });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Failed to load notifications');
+
+      const notifs = data.notifications || [];
+      const badge = document.getElementById('admin-notif-badge');
+      if (badge) badge.textContent = data.totalUnread || 0;
+
+      const filtered = _notifFilter === 'all'
+        ? notifs
+        : _notifFilter === 'unread'
+          ? notifs.filter(n => n.unread)
+          : notifs.filter(n => n.category === _notifFilter);
+
+      const categories = [
+        { id: 'all', label: `All (${notifs.length})` },
+        { id: 'unread', label: `Unread (${notifs.filter(n => n.unread).length})` },
+        { id: 'messages', label: 'Customer Messages' },
+        { id: 'listings', label: 'Listings & KYC' },
+        { id: 'payments', label: 'M-Pesa & Bookings' },
+        { id: 'fraud', label: 'Fraud & Disputes' }
+      ];
+
+      area.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="text-xl font-black text-gray-900">Notifications Centre</h2>
+              <p class="text-xs text-gray-500 mt-0.5">Actionable Super Admin alerts across listings, KYC, M-Pesa, fraud, and customer messages.</p>
+            </div>
+            <button onclick="AdminOSExtensions.loadNotificationsCentre()" class="px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-50">Refresh</button>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            ${categories.map(c => `
+              <button onclick="AdminOSExtensions._setNotifFilter('${c.id}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${_notifFilter === c.id ? 'bg-green-700 text-white border-green-700' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}">
+                ${escapeHtml(c.label)}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100 overflow-hidden">
+            ${filtered.length === 0 ? `
+              <div class="p-10 text-center text-sm text-gray-500">No notifications in this view.</div>
+            ` : filtered.map(n => `
+              <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${n.unread ? 'bg-green-50/40' : ''}">
+                <div class="space-y-1 min-w-0">
+                  <div class="flex items-center gap-2">
+                    ${n.unread ? '<span class="w-2 h-2 rounded-full bg-green-600 flex-shrink-0"></span>' : ''}
+                    <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-gray-100 text-gray-700">${escapeHtml(n.type || n.category || 'Alert')}</span>
+                    <span class="text-xs text-gray-400">${escapeHtml(n.time || 'Just now')}</span>
+                  </div>
+                  <div class="text-sm font-bold text-gray-900">${escapeHtml(n.title)}</div>
+                  <div class="text-xs text-gray-600">${escapeHtml(n.body)}</div>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                  ${n.convId ? `
+                    <button onclick="AdminOSExtensions._openConvFromNotif('${escapeHtml(n.convId)}')" class="px-3.5 py-2 bg-green-700 text-white rounded-xl text-xs font-bold hover:bg-green-800">${escapeHtml(n.actionLabel || 'Open & Reply')}</button>
+                  ` : `
+                    <button onclick="AdminCore.navigate('${escapeHtml(n.targetModule || 'overview')}')" class="px-3.5 py-2 bg-gray-900 text-white rounded-xl text-xs font-bold hover:bg-gray-800">${escapeHtml(n.actionLabel || 'Review')}</button>
+                  `}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    } catch (err) {
+      area.innerHTML = `<div class="p-6 bg-red-50 border border-red-200 rounded-2xl text-sm text-red-700">Failed to load notifications: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  function _setNotifFilter(f) {
+    _notifFilter = f;
+    loadNotificationsCentre();
+  }
+
+  function _openConvFromNotif(convId) {
+    _selectedConvId = convId;
+    AdminCore.navigate('messages-centre');
+  }
+
+  async function loadMessagesCentre(selectedConvId) {
+    const area = getContentArea();
+    if (!area) return;
+    if (selectedConvId) _selectedConvId = selectedConvId;
+
+    area.innerHTML = `<div class="p-8 text-center text-gray-500">Loading Messages & Conversations...</div>`;
+
+    try {
+      const res = await fetch('/api/admin/conversations', { headers: getAuthHeaders() });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Failed to load conversations');
+
+      _cachedConvs = data.conversations || [];
+      const badge = document.getElementById('admin-msg-badge');
+      if (badge) badge.textContent = data.unreadCount || 0;
+
+      if (!_selectedConvId && _cachedConvs.length > 0) {
+        _selectedConvId = _cachedConvs[0].id;
+      }
+
+      _renderMessagesSplitPane(area);
+    } catch (err) {
+      area.innerHTML = `<div class="p-6 bg-red-50 border border-red-200 rounded-2xl text-sm text-red-700">Failed to load conversations: ${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  function _renderMessagesSplitPane(area) {
+    const q = (_msgSearch || '').trim().toLowerCase();
+    const filtered = _cachedConvs.filter(c => {
+      if (_msgFilter !== 'all' && c.status !== _msgFilter) return false;
+      if (!q) return true;
+      return (c.customerName || '').toLowerCase().includes(q)
+        || (c.customerPhone || '').toLowerCase().includes(q)
+        || (c.subject || '').toLowerCase().includes(q);
+    });
+
+    const active = _cachedConvs.find(c => c.id === _selectedConvId) || filtered[0] || null;
+    if (active) _selectedConvId = active.id;
+
+    area.innerHTML = `
+      <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[600px]">
+        <!-- Left: Conversation List -->
+        <div class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-gray-200 flex flex-col">
+          <div class="p-4 border-b border-gray-100 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-black text-gray-900">Conversations</h2>
+              <button onclick="AdminOSExtensions.loadMessagesCentre()" class="text-xs font-bold text-green-700 hover:underline">Refresh</button>
+            </div>
+            <input type="text" value="${escapeHtml(_msgSearch)}" oninput="AdminOSExtensions._onMsgSearch(this.value)" placeholder="Search customer, phone, subject..." class="w-full px-3 py-2 text-xs border border-gray-200 rounded-xl focus:outline-none focus:border-green-600" />
+            <div class="flex gap-1.5 flex-wrap">
+              ${['all', 'open', 'resolved', 'archived'].map(st => `
+                <button onclick="AdminOSExtensions._setMsgFilter('${st}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold capitalize ${_msgFilter === st ? 'bg-green-700 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}">${st}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="divide-y divide-gray-100 overflow-y-auto max-h-[520px]">
+            ${filtered.length === 0 ? `<div class="p-6 text-center text-xs text-gray-500">No conversations match your filter.</div>` : filtered.map(c => {
+              const lastMsg = (c.messages && c.messages.length) ? c.messages[c.messages.length - 1] : null;
+              const isSelected = active && active.id === c.id;
+              return `
+                <button onclick="AdminOSExtensions._selectConv('${escapeHtml(c.id)}')" class="w-full text-left p-4 hover:bg-gray-50 transition ${isSelected ? 'bg-green-50/70 border-l-4 border-green-700' : ''}">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-bold text-gray-900 truncate">${escapeHtml(c.customerName || 'Customer')}</span>
+                    ${c.unreadByAdmin ? '<span class="w-2 h-2 rounded-full bg-green-600 flex-shrink-0"></span>' : ''}
+                  </div>
+                  <div class="text-xs font-semibold text-gray-700 truncate mt-0.5">${escapeHtml(c.subject || 'Support Inquiry')}</div>
+                  <div class="text-[11px] text-gray-500 truncate mt-1">${lastMsg ? escapeHtml(lastMsg.text) : 'No messages yet'}</div>
+                  <div class="flex items-center justify-between mt-2 text-[10px] text-gray-400">
+                    <span class="uppercase font-bold">${escapeHtml(c.status || 'open')}</span>
+                    <span>${escapeHtml(c.assignedTo || 'Unassigned')}</span>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Right: Active Thread & Reply -->
+        <div class="lg:col-span-8 flex flex-col bg-gray-50/40">
+          ${!active ? `
+            <div class="flex-1 flex items-center justify-center p-8 text-sm text-gray-500">Select a conversation to read and reply.</div>
+          ` : `
+            <div class="p-4 bg-white border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="text-sm font-black text-gray-900">${escapeHtml(active.customerName || 'Customer')} <span class="text-xs font-normal text-gray-500">(${escapeHtml(active.customerPhone || 'N/A')})</span></div>
+                <div class="text-xs text-gray-600">${escapeHtml(active.subject || 'Support Inquiry')}</div>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <select onchange="AdminOSExtensions.updateAdminConv('${escapeHtml(active.id)}', { assignedTo: this.value })" class="px-2.5 py-1.5 text-xs border border-gray-200 rounded-lg bg-white">
+                  <option value="">Assign Staff...</option>
+                  <option value="Super Admin" ${active.assignedTo === 'Super Admin' ? 'selected' : ''}>Super Admin</option>
+                  <option value="Support Desk" ${active.assignedTo === 'Support Desk' ? 'selected' : ''}>Support Desk</option>
+                  <option value="Field Scout Lead" ${active.assignedTo === 'Field Scout Lead' ? 'selected' : ''}>Field Scout Lead</option>
+                </select>
+                <button onclick="AdminOSExtensions.updateAdminConv('${escapeHtml(active.id)}', { status: 'resolved' })" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-green-100 text-green-800 hover:bg-green-200">Resolve</button>
+                <button onclick="AdminOSExtensions.updateAdminConv('${escapeHtml(active.id)}', { status: 'archived' })" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200">Archive</button>
+              </div>
+            </div>
+
+            <div class="flex-1 p-4 space-y-3 overflow-y-auto max-h-[380px]">
+              ${(active.messages || []).map(m => {
+                const isAdmin = m.sender === 'admin';
+                return `
+                  <div class="flex flex-col ${isAdmin ? 'items-end' : 'items-start'}">
+                    <div class="max-w-[80%] rounded-2xl px-4 py-2.5 text-xs ${isAdmin ? 'bg-green-700 text-white' : 'bg-white border border-gray-200 text-gray-800'}">
+                      <div class="font-bold mb-0.5 opacity-80">${escapeHtml(m.senderName || (isAdmin ? 'Super Admin' : 'Customer'))}</div>
+                      <div class="whitespace-pre-wrap">${escapeHtml(m.text)}</div>
+                    </div>
+                    <div class="text-[10px] text-gray-400 mt-1 px-1">
+                      ${escapeHtml(m.createdAt ? new Date(m.createdAt).toLocaleString() : '')}
+                      ${isAdmin ? (m.readByCustomer ? ' • Read by customer' : ' • Sent') : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="p-4 bg-white border-t border-gray-200 space-y-2">
+              <textarea id="admin-reply-input" rows="2" placeholder="Type your response to ${escapeHtml(active.customerName || 'customer')}..." class="w-full px-3 py-2 text-xs border border-gray-200 rounded-xl focus:outline-none focus:border-green-600"></textarea>
+              <div class="flex justify-end">
+                <button onclick="AdminOSExtensions.sendAdminReply('${escapeHtml(active.id)}')" class="px-4 py-2 bg-green-700 text-white text-xs font-bold rounded-xl hover:bg-green-800">Send Reply</button>
+              </div>
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  function _onMsgSearch(val) {
+    _msgSearch = val;
+    const area = getContentArea();
+    if (area) _renderMessagesSplitPane(area);
+  }
+
+  function _setMsgFilter(f) {
+    _msgFilter = f;
+    const area = getContentArea();
+    if (area) _renderMessagesSplitPane(area);
+  }
+
+  function _selectConv(convId) {
+    _selectedConvId = convId;
+    const area = getContentArea();
+    if (area) _renderMessagesSplitPane(area);
+  }
+
+  async function sendAdminReply(convId) {
+    const input = document.getElementById('admin-reply-input');
+    const text = input ? input.value.trim() : '';
+    if (!text) return showToast('Please enter a reply message.', 'error');
+
+    try {
+      const res = await fetch(`/api/admin/conversations/${encodeURIComponent(convId)}/reply`, {
+        method: 'POST',
+        headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Failed to send reply');
+      showToast('Reply sent to customer.', 'success');
+      await loadMessagesCentre(convId);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  async function updateAdminConv(convId, updates) {
+    try {
+      const res = await fetch(`/api/admin/conversations/${encodeURIComponent(convId)}/reply`, {
+        method: 'POST',
+        headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates)
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Failed to update conversation');
+      showToast('Conversation updated.', 'success');
+      await loadMessagesCentre(convId);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
   return {
     loadFraudCentre,
     openAiMatchModal,
@@ -1345,6 +1625,15 @@ window.AdminOSExtensions = (function() {
     openRefundRequestModal,
     loadKejaMarket2Control,
     adminForceVerify,
+    loadNotificationsCentre,
+    loadMessagesCentre,
+    sendAdminReply,
+    updateAdminConv,
+    _setNotifFilter,
+    _openConvFromNotif,
+    _onMsgSearch,
+    _setMsgFilter,
+    _selectConv,
     escapeHtml
   };
 
