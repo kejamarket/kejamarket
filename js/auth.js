@@ -1470,6 +1470,9 @@ function trackBanner(eventName) {
     }
 
     dropdown.style.setProperty('display', 'block', 'important');
+    dropdown.style.setProperty('visibility', 'visible', 'important');
+    dropdown.style.setProperty('opacity', '1', 'important');
+    dropdown.style.setProperty('z-index', '99999', 'important');
 
     // Close dropdown when clicking outside
     setTimeout(() => {

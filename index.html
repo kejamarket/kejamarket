@@ -1456,7 +1456,7 @@
 
         <!-- Profile Dropdown -->
         <div class="header-profile-dropdown" style="position: relative;">
-          <button type="button" class="btn-profile" id="btn-auth-header" onclick="kejaAuth.toggleProfileDropdown()"
+          <button type="button" class="btn-profile" id="btn-auth-header" onclick="event.stopPropagation(); kejaAuth.toggleProfileDropdown()"
             title="Account & Profile">
             <div class="profile-avatar" id="header-user-avatar">
               <i class="fas fa-user-circle"></i>
