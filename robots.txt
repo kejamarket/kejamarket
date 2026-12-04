@@ -45,9 +45,9 @@ User-agent: *
 # Allow Public Web Pages & Discovery Assets
 Allow: /
 Allow: /index.html
-Allow: /offline.html
-Allow: /privacy-policy
-Allow: /privacy-policy.html
+Disallow: /offline.html
+Disallow: /privacy-policy
+Disallow: /privacy-policy.html
 Allow: /terms
 Allow: /terms.html
 Allow: /property/
