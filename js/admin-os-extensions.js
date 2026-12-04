@@ -481,7 +481,7 @@ window.AdminOSExtensions = (function() {
               </div>
               <div style="display:flex; justify-content:space-between;">
                 <span style="color:#64748b;">Paybill / Shortcode:</span>
-                <span style="font-weight:800; color:#0f172a;">${vault.shortcode || '4089201'}</span>
+                <span style="font-weight:800; color:#0f172a;">${vault.shortcode || '303030'}</span>
               </div>
             </div>
           </div>

@@ -6086,7 +6086,7 @@ class NairobiRentalsApp {
         this.pollHuntPaymentStatus(hunt.id, payData.checkoutRequestId);
       } else {
         // Fallback Paybill
-        this.showToast(`Pay KSh 2,000 via Paybill ${payData.paybill || '4165507'}, Account: ${payData.account || 'HOUSEHUNT'}`, 'info', 10000);
+        this.showToast(`Pay KSh 2,000 via Paybill ${payData.paybill || '303030'}, Account: ${payData.account || 'HOUSEHUNT'}`, 'info', 10000);
       }
 
       // Open live tracker immediately
@@ -6135,7 +6135,7 @@ class NairobiRentalsApp {
         this.showToast(data.message || 'M-Pesa prompt sent to your phone! Enter PIN to activate.', 'info', 8000);
         this.pollHuntPaymentStatus(id, data.checkoutRequestId);
       } else {
-        this.showToast(`Pay KSh 2,000 via Paybill ${data.paybill || '4165507'}, Account: ${data.account || 'HOUSEHUNT'}`, 'info', 10000);
+        this.showToast(`Pay KSh 2,000 via Paybill ${data.paybill || '303030'}, Account: ${data.account || 'HOUSEHUNT'}`, 'info', 10000);
       }
     } catch (err) {
       this.showToast('Could not send prompt: ' + err.message, 'error');
