@@ -25,6 +25,7 @@ const helmet = require('helmet');
 const jwt = require('jsonwebtoken');
 const AfricasTalking = require('africastalking');
 const fs = require('fs');
+const path = require('path');
 const webpush = require('web-push');
 // Load VAPID keys from environment
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY;
