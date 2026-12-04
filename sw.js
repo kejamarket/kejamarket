@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kejamarket-v167-pwa-admin-fixes';
+const CACHE_NAME = 'kejamarket-v170-auth-admin-fix';
 
 const STATIC_ASSETS = [
   '/',

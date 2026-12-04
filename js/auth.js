@@ -1407,8 +1407,9 @@ function trackBanner(eventName) {
     if (!dropdown) return;
 
     // Toggle visibility
-    if (dropdown.style.display === 'block') {
-      dropdown.style.display = 'none';
+    const isCurrentlyOpen = dropdown.style.display === 'block' || getComputedStyle(dropdown).display === 'block';
+    if (isCurrentlyOpen) {
+      dropdown.style.setProperty('display', 'none', 'important');
       return;
     }
 
@@ -1429,7 +1430,7 @@ function trackBanner(eventName) {
         <!-- Profile Menu -->
         <div class="profile-menu">
           ${(session.role === 'admin' || session.isAdmin || session.id === 'usr-admin-01') ? `
-            <a href="/admin-dashboard.html" class="profile-menu-item profile-menu-admin">
+            <a href="/admin-dashboard.html?token=${encodeURIComponent(getToken() || '')}" class="profile-menu-item profile-menu-admin">
               <i class="fas fa-shield-alt profile-menu-icon" style="color:#dc2626;"></i>
               <span>🔒 Admin Control Center</span>
             </a>
@@ -1468,7 +1469,7 @@ function trackBanner(eventName) {
       `;
     }
 
-    dropdown.style.display = 'block';
+    dropdown.style.setProperty('display', 'block', 'important');
 
     // Close dropdown when clicking outside
     setTimeout(() => {

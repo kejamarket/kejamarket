@@ -52,6 +52,21 @@ try {
   // Try to require the store
   require('./db/store');
   
+  const { execFileSync } = require('child_process');
+  const walkJs = (dir) => {
+    let list = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) list = list.concat(walkJs(full));
+      else if (entry.name.endsWith('.js')) list.push(full);
+    }
+    return list;
+  };
+  const jsFiles = [path.join(__dirname, 'server.js'), ...walkJs(path.join(__dirname, 'js'))];
+  for (const f of jsFiles) {
+    execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' });
+  }
+  console.log(`✅ Syntax verified across ${jsFiles.length} JS files`);
   console.log('✅ All dependencies and required files are available');
   console.log('✅ Server validation passed');
   process.exit(0);

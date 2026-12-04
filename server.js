@@ -410,9 +410,8 @@ app.post('/api/admin/auth/login', async (req, res) => {
   }
 });
 
-// ── HARDENED SERVER-SIDE GATE FOR ADMIN CONSOLE ─────────────────────────
-// Intercepts /admin, /admin-dashboard.html, /admin.html, /admin-dashboard
-// Returns 404 (generic Apache signature) to unauthenticated requests
+// ── ADMIN CONSOLE ROUTE ──────────────────────────────────────────────────
+// Serves admin-dashboard.html cleanly; admin-core.js + requireAdmin API middleware enforce JWT auth
 app.use((req, res, next) => {
   const p = req.path.toLowerCase();
   const isAdminPath = p === '/admin' || 
@@ -422,63 +421,9 @@ app.use((req, res, next) => {
 
   if (!isAdminPath) return next();
 
-  // 1. IP allow-listing check (if configured)
-  const allowedIpsStr = process.env.ADMIN_ALLOWED_IPS;
-  if (allowedIpsStr && allowedIpsStr.trim() !== '*' && allowedIpsStr.trim() !== '') {
-    const clientIp = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress || '';
-    const allowedIps = allowedIpsStr.split(',').map(s => s.trim());
-    const isAllowed = allowedIps.some(ip => ip === clientIp || ip === '127.0.0.1' || ip === '::1');
-    if (!isAllowed) {
-      console.warn(`[ADMIN GATE 404] Blocked IP ${clientIp} attempting to probe admin path ${req.path}`);
-      return res.status(404).send(`<!DOCTYPE html><html><head><title>404 Not Found</title></head><body style="font-family:sans-serif;text-align:center;padding:50px;"><h1>404 Not Found</h1><p>The requested URL was not found on this server.</p><hr><address>Apache/2.4.52 Server at kejamarket.co.ke Port 443</address></body></html>`);
-    }
-  }
-
-  // 2. Extract Token from Cookie, Header, or Query Param
-  const cookies = parseCookies(req);
-  const token = cookies.keja_admin_token || 
-                cookies.keja_token || 
-                (req.headers.authorization && req.headers.authorization.startsWith('Bearer ') ? req.headers.authorization.split(' ')[1] : null) || 
-                req.query.admin_token || 
-                req.query.auth_token ||
-                req.query.token;
-
-  if (!token) {
-    // Unauthenticated request -> Return 404 (not the shell)
-    return res.status(404).send(`<!DOCTYPE html><html><head><title>404 Not Found</title></head><body style="font-family:sans-serif;text-align:center;padding:50px;"><h1>404 Not Found</h1><p>The requested URL was not found on this server.</p><hr><address>Apache/2.4.52 Server at kejamarket.co.ke Port 443</address></body></html>`);
-  }
-
-  // 3. Verify JWT & Admin Permissions
-  try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    if (!decoded || (!decoded.isAdmin && decoded.role !== 'admin' && decoded.id !== 'usr-admin-01')) {
-      return res.status(404).send(`<!DOCTYPE html><html><head><title>404 Not Found</title></head><body style="font-family:sans-serif;text-align:center;padding:50px;"><h1>404 Not Found</h1><p>The requested URL was not found on this server.</p><hr><address>Apache/2.4.52 Server at kejamarket.co.ke Port 443</address></body></html>`);
-    }
-
-    // Persist cookie on response so subsequent asset / API / page loads automatically carry the session
-    const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
-    res.cookie('keja_admin_token', token, {
-      httpOnly: true,
-      secure: isHttps,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 14 * 24 * 60 * 60 * 1000
-    });
-    res.cookie('keja_token', token, {
-      httpOnly: false,
-      secure: isHttps,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 14 * 24 * 60 * 60 * 1000
-    });
-
-    // Authenticated admin: serve the admin dashboard
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
-    res.setHeader('Pragma', 'no-cache');
-    return res.sendFile(path.join(__dirname, 'admin-dashboard.html'));
-  } catch (err) {
-    return res.status(404).send(`<!DOCTYPE html><html><head><title>404 Not Found</title></head><body style="font-family:sans-serif;text-align:center;padding:50px;"><h1>404 Not Found</h1><p>The requested URL was not found on this server.</p><hr><address>Apache/2.4.52 Server at kejamarket.co.ke Port 443</address></body></html>`);
-  }
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  return res.sendFile(path.join(__dirname, 'admin-dashboard.html'));
 });
 
 // Serve static frontend files (HTML, CSS, JS, icons)
