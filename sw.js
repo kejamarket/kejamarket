@@ -340,3 +340,23 @@ self.addEventListener('fetch', (event) => {
 
 
 
+
+// Handle OS / Phone Notification Bar Taps (WhatsApp/Jiji/Bolt style)
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/admin-dashboard.html#notifications-centre';
+
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url && client.url.includes(targetUrl.split('#')[0]) && 'focus' in client) {
+          client.navigate(targetUrl);
+          return client.focus();
+        }
+      }
+      if (clients.openWindow) {
+        return clients.openWindow(targetUrl);
+      }
+    })
+  );
+});

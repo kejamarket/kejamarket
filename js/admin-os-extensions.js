@@ -1669,6 +1669,74 @@ window.AdminOSExtensions = (function() {
     }
   }
 
+  let _seenNotifIds = new Set();
+  let _pollerStarted = false;
+
+  function _showOsNotification(title, body, targetUrl) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const opts = {
+      body: body || 'Tap to open in KejaMarket',
+      icon: '/assets/logo.png',
+      badge: '/assets/logo.png',
+      tag: 'kejamarket-admin-alert',
+      renotify: true,
+      data: { url: targetUrl || '/admin-dashboard.html#notifications-centre' }
+    };
+    if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
+      navigator.serviceWorker.ready.then(reg => reg.showNotification(title, opts)).catch(() => {
+        try { new Notification(title, opts); } catch (_) {}
+      });
+    } else {
+      try { new Notification(title, opts); } catch (_) {}
+    }
+  }
+
+  async function _pollAdminNotifications() {
+    try {
+      const res = await fetch('/api/admin/notifications-feed', { headers: getAuthHeaders() });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.success) return;
+
+      const notifs = data.notifications || [];
+      const unreadNotifs = notifs.filter(n => n.unread);
+      const unreadMsgs = unreadNotifs.filter(n => n.category === 'messages');
+
+      const notifBadge = document.getElementById('admin-notif-badge');
+      if (notifBadge) notifBadge.textContent = data.totalUnread || unreadNotifs.length || 0;
+      const msgBadge = document.getElementById('admin-msg-badge');
+      if (msgBadge) msgBadge.textContent = unreadMsgs.length || 0;
+      const bellDot = document.getElementById('admin-bell-dot');
+      if (bellDot) bellDot.style.display = (unreadNotifs.length > 0) ? 'block' : 'none';
+
+      for (const n of unreadNotifs) {
+        if (!_seenNotifIds.has(n.id)) {
+          _seenNotifIds.add(n.id);
+          const url = n.convId
+            ? `/admin-dashboard.html#messages-centre`
+            : `/admin-dashboard.html#${n.targetModule || 'notifications-centre'}`;
+          _showOsNotification(`KejaMarket Admin: ${n.title}`, n.body, url);
+        }
+      }
+    } catch (_) {}
+  }
+
+  function startAdminNotificationPoller() {
+    if (_pollerStarted) return;
+    _pollerStarted = true;
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+    _pollAdminNotifications();
+    setInterval(_pollAdminNotifications, 25000);
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(startAdminNotificationPoller, 1500);
+    });
+  }
+
   return {
     loadFraudCentre,
     openAiMatchModal,
