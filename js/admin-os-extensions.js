@@ -1348,7 +1348,7 @@ window.AdminOSExtensions = (function() {
           : notifs.filter(n => n.category === _notifFilter);
 
       const categories = [
-        { id: 'all', label: `All (${notifs.length})` },
+        { id: 'all', label: `All Notifications (${notifs.length})` },
         { id: 'unread', label: `Unread (${notifs.filter(n => n.unread).length})` },
         { id: 'messages', label: 'Customer Messages' },
         { id: 'listings', label: 'Listings & KYC' },
@@ -1357,46 +1357,53 @@ window.AdminOSExtensions = (function() {
       ];
 
       area.innerHTML = `
-        <div class="space-y-6">
-          <div class="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h2 class="text-xl font-black text-gray-900">Notifications Centre</h2>
-              <p class="text-xs text-gray-500 mt-0.5">Actionable Super Admin alerts across listings, KYC, M-Pesa, fraud, and customer messages.</p>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- Left Sub-Nav Card -->
+          <div class="lg:col-span-3 bg-white rounded-2xl border border-gray-200 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-black text-gray-900">Notification Center</h2>
+              <button onclick="AdminOSExtensions.loadNotificationsCentre()" class="text-xs font-bold text-green-700 hover:underline">Refresh</button>
             </div>
-            <button onclick="AdminOSExtensions.loadNotificationsCentre()" class="px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-50">Refresh</button>
+            <div class="space-y-1">
+              ${categories.map(c => `
+                <button onclick="AdminOSExtensions._setNotifFilter('${c.id}')" class="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition ${_notifFilter === c.id ? 'bg-green-50 text-green-800 font-bold' : 'text-gray-600 hover:bg-gray-50'}">
+                  ${escapeHtml(c.label)}
+                </button>
+              `).join('')}
+            </div>
           </div>
 
-          <div class="flex flex-wrap gap-2">
-            ${categories.map(c => `
-              <button onclick="AdminOSExtensions._setNotifFilter('${c.id}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${_notifFilter === c.id ? 'bg-green-700 text-white border-green-700' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}">
-                ${escapeHtml(c.label)}
-              </button>
-            `).join('')}
-          </div>
-
-          <div class="bg-white rounded-2xl border border-gray-200 divide-y divide-gray-100 overflow-hidden">
-            ${filtered.length === 0 ? `
-              <div class="p-10 text-center text-sm text-gray-500">No notifications in this view.</div>
-            ` : filtered.map(n => `
-              <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${n.unread ? 'bg-green-50/40' : ''}">
-                <div class="space-y-1 min-w-0">
-                  <div class="flex items-center gap-2">
-                    ${n.unread ? '<span class="w-2 h-2 rounded-full bg-green-600 flex-shrink-0"></span>' : ''}
-                    <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-gray-100 text-gray-700">${escapeHtml(n.type || n.category || 'Alert')}</span>
-                    <span class="text-xs text-gray-400">${escapeHtml(n.time || 'Just now')}</span>
-                  </div>
-                  <div class="text-sm font-bold text-gray-900">${escapeHtml(n.title)}</div>
-                  <div class="text-xs text-gray-600">${escapeHtml(n.body)}</div>
-                </div>
-                <div class="flex items-center gap-2 flex-shrink-0">
-                  ${n.convId ? `
-                    <button onclick="AdminOSExtensions._openConvFromNotif('${escapeHtml(n.convId)}')" class="px-3.5 py-2 bg-green-700 text-white rounded-xl text-xs font-bold hover:bg-green-800">${escapeHtml(n.actionLabel || 'Open & Reply')}</button>
-                  ` : `
-                    <button onclick="AdminCore.navigate('${escapeHtml(n.targetModule || 'overview')}')" class="px-3.5 py-2 bg-gray-900 text-white rounded-xl text-xs font-bold hover:bg-gray-800">${escapeHtml(n.actionLabel || 'Review')}</button>
-                  `}
-                </div>
+          <!-- Right Timeline Feed -->
+          <div class="lg:col-span-9 bg-white rounded-2xl border border-gray-200 p-5">
+            <div class="pb-4 mb-4 border-b border-gray-100 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-black text-gray-900">${escapeHtml((categories.find(c => c.id === _notifFilter) || categories[0]).label)}</div>
+                <div class="text-xs text-gray-500">Actionable Super Admin alerts across KejaMarket</div>
               </div>
-            `).join('')}
+            </div>
+            <div class="space-y-3">
+              ${filtered.length === 0 ? `
+                <div class="p-10 text-center text-sm text-gray-500">No notifications in this view.</div>
+              ` : filtered.map(n => `
+                <div class="flex items-start gap-3">
+                  <div class="w-16 text-[11px] text-gray-400 pt-3 text-right flex-shrink-0">${escapeHtml(n.time || 'Now')}</div>
+                  <div class="flex-1 p-4 rounded-xl border border-gray-200 ${n.unread ? 'bg-green-50/40 border-green-200' : 'bg-white'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="min-w-0 space-y-1">
+                      <div class="text-xs font-bold text-gray-900">${escapeHtml(n.title)}</div>
+                      <div class="text-xs text-gray-600">${escapeHtml(n.body)}</div>
+                      <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-gray-100 text-gray-700">${escapeHtml(n.type || n.category || 'Alert')}</span>
+                    </div>
+                    <div class="flex-shrink-0">
+                      ${n.convId ? `
+                        <button onclick="AdminOSExtensions._openConvFromNotif('${escapeHtml(n.convId)}')" class="px-3.5 py-2 bg-green-700 text-white rounded-xl text-xs font-bold hover:bg-green-800">${escapeHtml(n.actionLabel || 'Open & Reply')}</button>
+                      ` : `
+                        <button onclick="AdminCore.navigate('${escapeHtml(n.targetModule || 'overview')}')" class="px-3.5 py-2 bg-gray-900 text-white rounded-xl text-xs font-bold hover:bg-gray-800">${escapeHtml(n.actionLabel || 'Review')}</button>
+                      `}
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
           </div>
         </div>
       `;
