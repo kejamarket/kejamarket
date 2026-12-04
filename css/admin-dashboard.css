@@ -2515,9 +2515,20 @@ body.admin-body,
   letter-spacing: 0.06em !important;
 }
 
-.admin-sidebar .nav-item {
-  color: #475569 !important;
+.admin-sidebar .nav-item,
+.admin-sidebar button,
+.admin-sidebar a,
+.admin-sidebar span {
+  color: #334155 !important;
   background: transparent !important;
+}
+
+.admin-sidebar .nav-item.active,
+.admin-sidebar .nav-item.active span {
+  background: #f0fdf4 !important;
+  color: #15803d !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
 }
 
 .admin-sidebar .nav-item:hover {
