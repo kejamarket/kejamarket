@@ -385,6 +385,13 @@
         <button id="admin-refresh-btn" onclick="AdminCore.refreshCurrentModule()" title="Refresh view" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; color: #475569; transition: all 0.2s;" onmouseover="this.style.background='#f1f5f9'; this.style.color='#7c3aed';" onmouseout="this.style.background='#fff'; this.style.color='#475569';">
           <i class="fas fa-sync-alt" id="refresh-spinner-icon"></i>
         </button>
+        <div style="position: relative;">
+          <button id="admin-bell-btn" onclick="AdminOSExtensions.toggleNotifPopover()" title="Notifications" style="position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; cursor: pointer; color: #475569;">
+            <i class="fas fa-bell"></i>
+            <span id="admin-bell-dot" style="display: none; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: #ef4444;"></span>
+          </button>
+          <div id="admin-notif-popover" style="display: none; position: absolute; right: 0; top: 44px; width: 360px; max-width: 90vw; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 20px 40px rgba(15,23,42,0.15); z-index: 9999; overflow: hidden;"></div>
+        </div>
       </div>
 
       <div class="admin-user-info">

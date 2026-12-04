@@ -1457,7 +1457,7 @@ window.AdminOSExtensions = (function() {
     area.innerHTML = `
       <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[600px]">
         <!-- Left: Conversation List -->
-        <div class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-gray-200 flex flex-col">
+        <div class="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-gray-200 flex flex-col">
           <div class="p-4 border-b border-gray-100 space-y-3">
             <div class="flex items-center justify-between">
               <h2 class="text-base font-black text-gray-900">Conversations</h2>
@@ -1492,8 +1492,8 @@ window.AdminOSExtensions = (function() {
           </div>
         </div>
 
-        <!-- Right: Active Thread & Reply -->
-        <div class="lg:col-span-8 flex flex-col bg-gray-50/40">
+        <!-- Middle: Active Thread & Reply -->
+        <div class="lg:col-span-6 flex flex-col bg-gray-50/40">
           ${!active ? `
             <div class="flex-1 flex items-center justify-center p-8 text-sm text-gray-500">Select a conversation to read and reply.</div>
           ` : `
@@ -1540,8 +1540,79 @@ window.AdminOSExtensions = (function() {
             </div>
           `}
         </div>
+
+        <!-- Right: Customer Details & Ticket Metadata -->
+        <div class="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-gray-200 bg-white p-4 space-y-4">
+          ${!active ? `<div class="text-xs text-gray-400 text-center py-8">No conversation selected</div>` : `
+            <div class="flex items-center gap-3 pb-3 border-b border-gray-100">
+              <div class="w-10 h-10 rounded-full bg-green-100 text-green-800 font-black text-sm flex items-center justify-center flex-shrink-0">
+                ${escapeHtml((active.customerName || 'C').slice(0, 2).toUpperCase())}
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-black text-gray-900 truncate">${escapeHtml(active.customerName || 'Customer')}</div>
+                <div class="text-xs text-gray-500 truncate">${escapeHtml(active.customerPhone || 'No phone')}</div>
+              </div>
+            </div>
+            <div class="space-y-3 text-xs">
+              <div>
+                <div class="text-[10px] font-bold uppercase text-gray-400 mb-1">Status</div>
+                <span class="inline-block px-2.5 py-1 rounded-full font-bold capitalize ${active.status === 'resolved' ? 'bg-green-100 text-green-800' : active.status === 'archived' ? 'bg-gray-100 text-gray-700' : 'bg-amber-100 text-amber-800'}">${escapeHtml(active.status || 'open')}</span>
+              </div>
+              <div>
+                <div class="text-[10px] font-bold uppercase text-gray-400 mb-1">Assignee</div>
+                <div class="font-semibold text-gray-800">${escapeHtml(active.assignedTo || 'Unassigned')}</div>
+              </div>
+              <div>
+                <div class="text-[10px] font-bold uppercase text-gray-400 mb-1">Channel</div>
+                <div class="font-semibold text-gray-800">KejaMarket Web / App</div>
+              </div>
+              <div>
+                <div class="text-[10px] font-bold uppercase text-gray-400 mb-1">Last Updated</div>
+                <div class="text-gray-600">${escapeHtml(active.updatedAt ? new Date(active.updatedAt).toLocaleString() : 'Just now')}</div>
+              </div>
+            </div>
+          `}
+        </div>
       </div>
     `;
+  }
+
+  let _notifPopoverOpen = false;
+  async function toggleNotifPopover() {
+    const pop = document.getElementById('admin-notif-popover');
+    if (!pop) return;
+    _notifPopoverOpen = !_notifPopoverOpen;
+    if (!_notifPopoverOpen) {
+      pop.style.display = 'none';
+      return;
+    }
+    pop.style.display = 'block';
+    pop.innerHTML = `<div style="padding: 16px; text-align: center; font-size: 12px; color: #64748b;">Loading notifications...</div>`;
+    try {
+      const res = await fetch('/api/admin/notifications-feed', { headers: getAuthHeaders() });
+      const data = await res.json();
+      const notifs = (data.notifications || []).slice(0, 6);
+      const dot = document.getElementById('admin-bell-dot');
+      if (dot) dot.style.display = (data.totalUnread > 0) ? 'block' : 'none';
+
+      pop.innerHTML = `
+        <div style="padding: 12px 14px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between;">
+          <span style="font-weight: 800; font-size: 13px; color: #0f172a;">Notifications (${data.totalUnread || 0})</span>
+          <button onclick="AdminOSExtensions.toggleNotifPopover(); AdminCore.navigate('notifications-centre')" style="font-size: 11px; font-weight: 700; color: #15803d; background: none; border: none; cursor: pointer;">View all</button>
+        </div>
+        <div style="max-height: 300px; overflow-y: auto;">
+          ${notifs.length === 0 ? `<div style="padding: 20px; text-align: center; font-size: 12px; color: #64748b;">All caught up!</div>` : notifs.map(n => `
+            <div onclick="AdminOSExtensions.toggleNotifPopover(); ${n.convId ? `AdminOSExtensions._openConvFromNotif('${escapeHtml(n.convId)}')` : `AdminCore.navigate('${escapeHtml(n.targetModule || 'overview')}')`}" style="padding: 10px 14px; border-bottom: 1px solid #f8fafc; cursor: pointer; background: ${n.unread ? '#f0fdf4' : '#fff'};">
+              <div style="font-size: 12px; font-weight: 700; color: #0f172a;">${escapeHtml(n.title)}</div>
+              <div style="font-size: 11px; color: #475569; margin-top: 2px;">${escapeHtml(n.body)}</div>
+              <div style="font-size: 10px; color: #94a3b8; margin-top: 3px;">${escapeHtml(n.time || 'Just now')}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } catch (e) {
+      pop.innerHTML = `<div style="padding: 16px; font-size: 12px; color: #dc2626;">Failed to load notifications.</div>`;
+    }
   }
 
   function _onMsgSearch(val) {
@@ -1629,6 +1700,7 @@ window.AdminOSExtensions = (function() {
     loadMessagesCentre,
     sendAdminReply,
     updateAdminConv,
+    toggleNotifPopover,
     _setNotifFilter,
     _openConvFromNotif,
     _onMsgSearch,
