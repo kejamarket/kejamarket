@@ -12264,6 +12264,43 @@ app.post('/api/admin/properties/:id/force-verify-availability', requireAdmin, (r
   }
 });
 
+// GET /api/notifications/urgent — Real-time urgent notifications for Admin & App Users
+app.get('/api/notifications/urgent', requireAuth, (req, res) => {
+  try {
+    const isAdmin = req.user.isAdmin || req.user.role === 'admin' || req.user.id === 'usr-admin-01';
+    const props = (store.data && Array.isArray(store.data.properties)) ? store.data.properties : [];
+    const items = [];
+
+    if (isAdmin) {
+      const pendingProps = props.filter(p => p.status === 'pending' || (!p.isApproved && !p.isArchived && !p.isRejected));
+      if (pendingProps.length > 0) {
+        items.push({ id: 'adm-props', title: `${pendingProps.length} Listing(s) Awaiting Approval`, body: 'Tap to review and approve pending properties.', url: '/admin-dashboard.html' });
+      }
+      const pendingHunts = ((store.data && store.data.houseHunts) || []).filter(h => h.status === 'REQUIREMENTS_REVIEW' || h.status === 'PAYMENT_PENDING' || h.status === 'ACTIVE');
+      if (pendingHunts.length > 0) {
+        items.push({ id: 'adm-hunts', title: `${pendingHunts.length} 3-Day Hunt(s) Need Action`, body: 'Approve request or assign a field scout.', url: '/admin-dashboard.html' });
+      }
+      const occReports = (store.data && store.data.occupiedReports) || [];
+      if (occReports.length > 0) {
+        items.push({ id: 'adm-occ', title: `${occReports.length} Occupied Listing Report(s)`, body: 'Verify availability or mark taken.', url: '/admin-dashboard.html' });
+      }
+      const landChecks = (store.data && store.data.landCheckRequests) || [];
+      if (landChecks.length > 0) {
+        items.push({ id: 'adm-land', title: `${landChecks.length} Land Check Request(s)`, body: 'Assign to licensed legal partner.', url: '/admin-dashboard.html' });
+      }
+    } else {
+      const myProps = props.filter(p => (p.landlordId === req.user.id || p.ownerId === req.user.id) && p.availabilityNeedsCheck);
+      if (myProps.length > 0) {
+        items.push({ id: 'usr-avail', title: `${myProps.length} Listing(s) Need Availability Confirmation`, body: 'Confirm vacancy to keep your Verified badge.', url: '/' });
+      }
+    }
+
+    res.json({ success: true, totalCount: items.length, items });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // POST /api/viewings/:id/verify-receipt — Confirm payment via receipt code
 app.post('/api/viewings/:id/verify-receipt', requireAuth, async (req, res) => {
   try {

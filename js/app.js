@@ -7131,3 +7131,59 @@ window.addEventListener('huntPaymentSuccess', function() {
     window.app.openHuntTracker(window.app._currentActiveHuntId);
   }
 });
+
+// Real-time Urgent Notifications & OS/PWA Notification Bar Alerts
+(function initUrgentNotifications() {
+  async function checkUrgentNotifications() {
+    const token = localStorage.getItem('keja_token') || sessionStorage.getItem('keja_token');
+    if (!token) return;
+    try {
+      const res = await fetch('/api/notifications/urgent', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data.success || !Array.isArray(data.items)) return;
+
+      const bellBtn = document.getElementById('btn-notifications');
+      if (bellBtn) {
+        let badge = bellBtn.querySelector('.km-notif-count');
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'km-notif-count';
+          badge.style.cssText = 'position:absolute;top:-4px;right:-4px;background:#dc2626;color:#fff;font-size:10px;font-weight:800;min-width:16px;height:16px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 4px;';
+          bellBtn.style.position = 'relative';
+          bellBtn.appendChild(badge);
+        }
+        badge.textContent = data.totalCount > 0 ? String(data.totalCount) : '';
+        badge.style.display = data.totalCount > 0 ? 'flex' : 'none';
+      }
+
+      if (data.totalCount > 0 && 'Notification' in window) {
+        if (Notification.permission === 'default') {
+          Notification.requestPermission().catch(() => {});
+        }
+        const sig = data.items.map(i => i.id + ':' + i.title).join('|');
+        if (Notification.permission === 'granted' && sessionStorage.getItem('km_last_notif_sig') !== sig) {
+          sessionStorage.setItem('km_last_notif_sig', sig);
+          const first = data.items[0];
+          const body = data.items.map(i => i.title).join(' • ');
+          if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+            navigator.serviceWorker.ready.then(reg => {
+              reg.showNotification(first.title, { body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png' });
+            }).catch(() => {});
+          } else {
+            new Notification(first.title, { body, icon: '/icons/icon-192.png' });
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(checkUrgentNotifications, 1500));
+  } else {
+    setTimeout(checkUrgentNotifications, 1500);
+  }
+  setInterval(checkUrgentNotifications, 60000);
+})();
