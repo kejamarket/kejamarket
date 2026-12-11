@@ -107,7 +107,7 @@ const kejaAuth = (() => {
     if (window.app && typeof window.app.updatePostButtonsVisibility === 'function') {
       window.app.updatePostButtonsVisibility();
     }
-    if (isFreshAuth) {
+    if (typeof isFreshAuth !== 'undefined' && isFreshAuth) {
       subscribeToPush();
     }
     // Configurable delay for the PWA install prompt (ms)
@@ -127,7 +127,7 @@ function trackBanner(eventName) {
   }
 }
 
-    if (isFreshAuth) {
+    if (typeof isFreshAuth !== 'undefined' && isFreshAuth) {
       try {
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
         if (!isStandalone && !localStorage.getItem('km_install_dismissed') && typeof window.kejaTriggerPWAInstall === 'function') {
