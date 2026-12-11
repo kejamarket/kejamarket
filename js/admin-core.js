@@ -600,6 +600,11 @@ const AdminCore = (() => {
             await window.AdminOSExtensions.loadMessagesCentre();
           }
           break;
+        case 'traffic':
+          if (window.AdminOSExtensions && window.AdminOSExtensions.loadTrafficDashboard) {
+            await window.AdminOSExtensions.loadTrafficDashboard();
+          }
+          break;
         case 'hunts-sla':
           if (window.AdminOSExtensions && typeof window.AdminOSExtensions.loadSmartHouseHunts === 'function') {
             await window.AdminOSExtensions.loadSmartHouseHunts();
