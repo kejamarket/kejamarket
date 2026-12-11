@@ -1842,3 +1842,67 @@ if (document.readyState === 'loading') {
     window.kejaAuth.checkResetTokenFromUrl();
   }
 }
+
+// =========================================================================
+// REAL WHATSAPP-STYLE OS NOTIFICATION BAR ALERTS (TENANTS, LANDLORDS, USERS)
+// =========================================================================
+(function initUserOsNotifications() {
+  const seen = new Set(JSON.parse(localStorage.getItem('km_seen_user_notifs') || '[]'));
+
+  function saveSeen() {
+    try {
+      localStorage.setItem('km_seen_user_notifs', JSON.stringify(Array.from(seen).slice(-200)));
+    } catch (_) {}
+  }
+
+  function showOsAlert(id, title, body, url) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const opts = {
+      body: body || 'Tap to view in KejaMarket',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: 'km-user-' + (id || Date.now()),
+      renotify: true,
+      vibrate: [200, 100, 200],
+      data: { url: url || '/#notifications' }
+    };
+    if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
+      navigator.serviceWorker.ready.then(reg => reg.showNotification(title, opts)).catch(() => {
+        try { new Notification(title, opts); } catch (_) {}
+      });
+    } else {
+      try { new Notification(title, opts); } catch (_) {}
+    }
+  }
+
+  async function pollUserNotifs() {
+    try {
+      const token = (window.kejaAuth && window.kejaAuth.getToken) ? window.kejaAuth.getToken() : (localStorage.getItem('keja_token') || '');
+      if (!token) return;
+      const res = await fetch('/api/notifications', { headers: { 'Authorization': 'Bearer ' + token } });
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : (data.notifications || []);
+      for (const n of list) {
+        const isUnread = n.unread !== false && !n.read && !n.isRead;
+        const nid = n.id || n._id;
+        if (isUnread && nid && !seen.has(nid)) {
+          seen.add(nid);
+          saveSeen();
+          showOsAlert(nid, `KejaMarket: ${n.title || 'New Alert'}`, n.message || n.body || '', n.url || '/#notifications');
+        }
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+      const token = localStorage.getItem('keja_token') || localStorage.getItem('token');
+      if (token && 'Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+      pollUserNotifs();
+      setInterval(pollUserNotifs, 30000);
+    }, 2000);
+  });
+})();

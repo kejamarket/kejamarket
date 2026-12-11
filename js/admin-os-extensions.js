@@ -1676,17 +1676,25 @@ window.AdminOSExtensions = (function() {
     }
   }
 
-  let _seenNotifIds = new Set();
+  let _seenNotifIds = new Set(JSON.parse(localStorage.getItem('km_seen_admin_notifs') || '[]'));
   let _pollerStarted = false;
 
-  function _showOsNotification(title, body, targetUrl) {
+  function _saveSeenNotifs() {
+    try {
+      const arr = Array.from(_seenNotifIds).slice(-200);
+      localStorage.setItem('km_seen_admin_notifs', JSON.stringify(arr));
+    } catch (_) {}
+  }
+
+  function _showOsNotification(id, title, body, targetUrl) {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const opts = {
       body: body || 'Tap to open in KejaMarket',
-      icon: '/assets/logo.png',
-      badge: '/assets/logo.png',
-      tag: 'kejamarket-admin-alert',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: 'km-' + (id || Date.now()),
       renotify: true,
+      vibrate: [200, 100, 200],
       data: { url: targetUrl || '/admin-dashboard.html#notifications-centre' }
     };
     if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
@@ -1719,10 +1727,11 @@ window.AdminOSExtensions = (function() {
       for (const n of unreadNotifs) {
         if (!_seenNotifIds.has(n.id)) {
           _seenNotifIds.add(n.id);
+          _saveSeenNotifs();
           const url = n.convId
             ? `/admin-dashboard.html#messages-centre`
             : `/admin-dashboard.html#${n.targetModule || 'notifications-centre'}`;
-          _showOsNotification(`KejaMarket Admin: ${n.title}`, n.body, url);
+          _showOsNotification(n.id, `KejaMarket: ${n.title}`, n.body, url);
         }
       }
     } catch (_) {}
