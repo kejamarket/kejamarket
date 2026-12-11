@@ -1469,6 +1469,14 @@ function trackBanner(eventName) {
       `;
     }
 
+    const btn = document.getElementById('btn-auth-header');
+    if (btn) {
+      const rect = btn.getBoundingClientRect();
+      dropdown.style.setProperty('position', 'fixed', 'important');
+      dropdown.style.setProperty('top', `${Math.round(rect.bottom + 8)}px`, 'important');
+      dropdown.style.setProperty('right', `${Math.max(12, Math.round(window.innerWidth - rect.right))}px`, 'important');
+      dropdown.style.setProperty('left', 'auto', 'important');
+    }
     dropdown.style.setProperty('display', 'block', 'important');
     dropdown.style.setProperty('visibility', 'visible', 'important');
     dropdown.style.setProperty('opacity', '1', 'important');
