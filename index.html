@@ -9920,10 +9920,10 @@
     // location-search-input is now in the top header (no proxy needed)
   </script>
 
-<section class="trending-searches" style="margin:2rem 0; text-align:center;">
-  <h3>Trending Searches</h3>
-  <ul id="trending-list" style="list-style:none; padding:0; margin:0; display:inline-block;">
-    <li>Loading…</li>
+<section class="trending-searches" style="margin:1.5rem auto; max-width:960px; padding:0 1rem; text-align:center;">
+  <h3 style="font-size:0.85rem; font-weight:800; color:#475569; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:10px;">Trending Searches</h3>
+  <ul id="trending-list" style="list-style:none; padding:0; margin:0; display:flex; flex-wrap:wrap; justify-content:center; gap:8px;">
+    <li style="font-size:0.78rem; color:#94a3b8;">Loading…</li>
   </ul>
 </section>
 <script>
@@ -9935,11 +9935,25 @@
       if (data.success && data.top && data.top.length) {
         data.top.forEach(item => {
           const li = document.createElement('li');
-          li.textContent = `${item.query} (${item.count})`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = `${item.query} (${item.count})`;
+          btn.style.cssText = 'padding:6px 14px; border-radius:999px; border:1px solid #e2e8f0; background:#ffffff; color:#0f172a; font-size:0.78rem; font-weight:600; cursor:pointer; transition:all 0.15s;';
+          btn.onmouseover = () => { btn.style.borderColor = '#16a34a'; btn.style.color = '#15803d'; btn.style.background = '#f0fdf4'; };
+          btn.onmouseout = () => { btn.style.borderColor = '#e2e8f0'; btn.style.color = '#0f172a'; btn.style.background = '#ffffff'; };
+          btn.onclick = () => {
+            const inp = document.getElementById('location-search-input') || document.querySelector('input[type="search"], input[placeholder*="Search"]');
+            if (inp) {
+              inp.value = item.query;
+              inp.dispatchEvent(new Event('input', { bubbles: true }));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          };
+          li.appendChild(btn);
           ul.appendChild(li);
         });
       } else {
-        ul.innerHTML = '<li>No searches yet.</li>';
+        ul.innerHTML = '<li style="font-size:0.78rem; color:#94a3b8;">No searches yet.</li>';
       }
     })
     .catch(() => {
