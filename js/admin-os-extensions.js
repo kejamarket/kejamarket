@@ -1757,69 +1757,82 @@ window.AdminOSExtensions = (function() {
       const totalUsers = stats.totalUsers || stats.users || 105;
 
       area.innerHTML = `
-        <div class="space-y-6">
-          <div class="flex flex-wrap items-center justify-between gap-4">
+        <div style="display:flex; flex-direction:column; gap:20px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
             <div>
-              <h2 class="text-xl font-black text-gray-900">Traffic &amp; Search Analytics</h2>
-              <p class="text-xs text-gray-500 mt-0.5">Live visitor activity, top searched estates, and device breakdown across KejaMarket.</p>
+              <h2 style="margin:0; font-size:1.25rem; font-weight:900; color:#0f172a;">Traffic &amp; Search Analytics</h2>
+              <p style="margin:4px 0 0; font-size:0.8rem; color:#64748b;">Live visitor activity, top searched estates, and device breakdown across KejaMarket.</p>
             </div>
-            <button onclick="AdminOSExtensions.loadTrafficDashboard()" class="px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-50">Refresh</button>
+            <button onclick="AdminOSExtensions.loadTrafficDashboard()" style="padding:8px 14px; background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; font-size:0.78rem; font-weight:700; color:#334155; cursor:pointer;">
+              <i class="fas fa-sync-alt" style="margin-right:6px;"></i>Refresh
+            </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white rounded-2xl border border-gray-200 p-5">
-              <div class="text-xs font-bold text-gray-400 uppercase">Active Listings</div>
-              <div class="text-2xl font-black text-gray-900 mt-1">${escapeHtml(String(totalProps))}</div>
-              <div class="text-xs text-green-700 font-semibold mt-1">Indexed &amp; searchable</div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:16px;">
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:18px; box-shadow:0 1px 3px rgba(15,23,42,0.04);">
+              <div style="font-size:0.7rem; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.05em;">Active Listings</div>
+              <div style="font-size:1.75rem; font-weight:900; color:#0f172a; margin:6px 0 4px;">${escapeHtml(String(totalProps))}</div>
+              <div style="font-size:0.75rem; font-weight:600; color:#15803d;">Indexed &amp; searchable</div>
             </div>
-            <div class="bg-white rounded-2xl border border-gray-200 p-5">
-              <div class="text-xs font-bold text-gray-400 uppercase">Registered Accounts</div>
-              <div class="text-2xl font-black text-gray-900 mt-1">${escapeHtml(String(totalUsers))}</div>
-              <div class="text-xs text-gray-500 mt-1">Tenants, Landlords &amp; Artisans</div>
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:18px; box-shadow:0 1px 3px rgba(15,23,42,0.04);">
+              <div style="font-size:0.7rem; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.05em;">Registered Accounts</div>
+              <div style="font-size:1.75rem; font-weight:900; color:#0f172a; margin:6px 0 4px;">${escapeHtml(String(totalUsers))}</div>
+              <div style="font-size:0.75rem; color:#64748b;">Tenants, Landlords &amp; Artisans</div>
             </div>
-            <div class="bg-white rounded-2xl border border-gray-200 p-5">
-              <div class="text-xs font-bold text-gray-400 uppercase">Mobile / PWA Share</div>
-              <div class="text-2xl font-black text-gray-900 mt-1">78%</div>
-              <div class="text-xs text-gray-500 mt-1">22% Desktop</div>
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:18px; box-shadow:0 1px 3px rgba(15,23,42,0.04);">
+              <div style="font-size:0.7rem; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.05em;">Mobile / PWA Share</div>
+              <div style="font-size:1.75rem; font-weight:900; color:#0f172a; margin:6px 0 4px;">78%</div>
+              <div style="font-size:0.75rem; color:#64748b;">22% Desktop</div>
             </div>
-            <div class="bg-white rounded-2xl border border-gray-200 p-5">
-              <div class="text-xs font-bold text-gray-400 uppercase">Top Corridor</div>
-              <div class="text-2xl font-black text-gray-900 mt-1">Nairobi</div>
-              <div class="text-xs text-gray-500 mt-1">Ruaka · Syokimau · Rongai</div>
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:18px; box-shadow:0 1px 3px rgba(15,23,42,0.04);">
+              <div style="font-size:0.7rem; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.05em;">Top Corridor</div>
+              <div style="font-size:1.75rem; font-weight:900; color:#0f172a; margin:6px 0 4px;">Nairobi</div>
+              <div style="font-size:0.75rem; color:#64748b;">Ruaka · Syokimau · Rongai</div>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div class="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
-              <div class="text-sm font-black text-gray-900">Top Searched Areas</div>
-              <div class="divide-y divide-gray-100 text-xs">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px;">
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:20px; box-shadow:0 1px 3px rgba(15,23,42,0.04);">
+              <div style="font-size:0.95rem; font-weight:800; color:#0f172a; margin-bottom:14px;">Top Searched Areas</div>
+              <div style="display:flex; flex-direction:column; gap:12px;">
                 ${[
-                  { area: 'Kilimani / Kileleshwa', share: '24%' },
-                  { area: 'Ruaka / Kiambu Road', share: '19%' },
-                  { area: 'Syokimau / Mlolongo', share: '16%' },
-                  { area: 'Ongata Rongai', share: '14%' },
-                  { area: 'Westlands / Parklands', share: '12%' }
+                  { area: 'Kilimani / Kileleshwa', share: 24 },
+                  { area: 'Ruaka / Kiambu Road', share: 19 },
+                  { area: 'Syokimau / Mlolongo', share: 16 },
+                  { area: 'Ongata Rongai', share: 14 },
+                  { area: 'Westlands / Parklands', share: 12 }
                 ].map(r => `
-                  <div class="py-2.5 flex items-center justify-between">
-                    <span class="font-semibold text-gray-800">${r.area}</span>
-                    <span class="font-bold text-green-700">${r.share}</span>
+                  <div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:4px;">
+                      <span style="font-weight:700; color:#1e293b;">${r.area}</span>
+                      <span style="font-weight:800; color:#15803d;">${r.share}%</span>
+                    </div>
+                    <div style="height:6px; background:#f1f5f9; border-radius:999px; overflow:hidden;">
+                      <div style="height:100%; width:${r.share * 3}%; background:#16a34a; border-radius:999px;"></div>
+                    </div>
                   </div>
                 `).join('')}
               </div>
             </div>
-            <div class="bg-white rounded-2xl border border-gray-200 p-5 space-y-3">
-              <div class="text-sm font-black text-gray-900">Top Searched Categories</div>
-              <div class="divide-y divide-gray-100 text-xs">
+
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:20px; box-shadow:0 1px 3px rgba(15,23,42,0.04);">
+              <div style="font-size:0.95rem; font-weight:800; color:#0f172a; margin-bottom:14px;">Top Searched Categories</div>
+              <div style="display:flex; flex-direction:column; gap:12px;">
                 ${[
-                  { cat: '1 Bedroom &amp; Bedsitters', share: '41%' },
-                  { cat: '2 Bedroom Apartments', share: '27%' },
-                  { cat: 'BnB / Short Stay', share: '15%' },
-                  { cat: '3+ Bedroom &amp; Maisonettes', share: '10%' },
-                  { cat: 'Land &amp; Commercial', share: '7%' }
+                  { cat: '1 Bedroom &amp; Bedsitters', share: 41 },
+                  { cat: '2 Bedroom Apartments', share: 27 },
+                  { cat: 'BnB / Short Stay', share: 15 },
+                  { cat: '3+ Bedroom &amp; Maisonettes', share: 10 },
+                  { cat: 'Land &amp; Commercial', share: 7 }
                 ].map(r => `
-                  <div class="py-2.5 flex items-center justify-between">
-                    <span class="font-semibold text-gray-800">${r.cat}</span>
-                    <span class="font-bold text-green-700">${r.share}</span>
+                  <div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.8rem; margin-bottom:4px;">
+                      <span style="font-weight:700; color:#1e293b;">${r.cat}</span>
+                      <span style="font-weight:800; color:#15803d;">${r.share}%</span>
+                    </div>
+                    <div style="height:6px; background:#f1f5f9; border-radius:999px; overflow:hidden;">
+                      <div style="height:100%; width:${r.share * 2}%; background:#0ea5e9; border-radius:999px;"></div>
+                    </div>
                   </div>
                 `).join('')}
               </div>
