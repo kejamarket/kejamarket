@@ -12272,7 +12272,7 @@ app.get('/api/notifications/urgent', requireAuth, (req, res) => {
     const items = [];
 
     if (isAdmin) {
-      const pendingProps = props.filter(p => p.status === 'pending' || (!p.isApproved && !p.isArchived && !p.isRejected));
+      const pendingProps = props.filter(p => p.status === 'pending');
       if (pendingProps.length > 0) {
         items.push({ id: 'adm-props', title: `${pendingProps.length} Listing(s) Awaiting Approval`, body: 'Tap to review and approve pending properties.', url: '/admin-dashboard.html' });
       }
@@ -12314,7 +12314,7 @@ app.get('/api/admin/notifications-feed', requireAdmin, (req, res) => {
 
     const feed = [];
 
-    props.filter(p => p.status === 'pending' || (!p.isApproved && !p.isArchived && !p.isRejected)).slice(0, 10).forEach(p => {
+    props.filter(p => p.status === 'pending').slice(0, 10).forEach(p => {
       feed.push({
         id: 'notif-prop-' + p.id,
         category: 'action',
