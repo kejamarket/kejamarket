@@ -1879,7 +1879,7 @@ if (document.readyState === 'loading') {
     try {
       const token = (window.kejaAuth && window.kejaAuth.getToken) ? window.kejaAuth.getToken() : (localStorage.getItem('keja_token') || '');
       if (!token) return;
-      const res = await fetch('/api/notifications', { headers: { 'Authorization': 'Bearer ' + token } });
+      const res = await fetch('/api/notifications/urgent', { headers: { 'Authorization': 'Bearer ' + token } });
       if (!res.ok) return;
       const data = await res.json();
       const list = Array.isArray(data) ? data : (data.notifications || []);
